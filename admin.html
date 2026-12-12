@@ -106,6 +106,13 @@ section.k>h2::before,section.k>details>summary.big::before{content:"";display:in
 input[type=file]{display:block;width:100%;margin:8px 0 0;font:16px Arial,sans-serif;color:var(--muted)}
 input[type=file]::file-selector-button{min-height:48px;padding:0 18px;margin:0 10px 0 0;border:0;border-radius:9px;background:var(--navy);color:#fff;font:700 16px Arial,sans-serif;cursor:pointer}
 .k-gh details.up>summary{background:#24292F;color:#fff;border-radius:9px;padding:0 16px;min-height:48px;margin-top:10px}
+.rm .rmc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:#fff}
+.rm h3{margin:0 0 2px;font-size:17px;color:var(--navy)}
+.rm .rmn:empty{display:none}
+.rm textarea{width:100%;min-height:170px;field-sizing:content;font:16px/1.4 Arial,sans-serif}
+.rm>summary{background:var(--cream);border:1px solid var(--line);border-radius:10px;padding:0 14px;min-height:52px}
+.rm>summary:after{content:"\25B8";margin-left:auto;font-size:20px}
+.rm[open]>summary:after{content:"\25BE"}
 </style>
 </head>
 <body>
@@ -724,6 +731,41 @@ function tabMark() {
 function kulayBind() {
   document.querySelectorAll("#tabs .kc").forEach((b) => { b.onclick = () => { TAB = b.dataset.tab; tabShow(true); }; });
 }
+/* R10:MSG — ready messages for all borrowers. No name, amount or link in them, so one message can go to everyone. She can change the words; she sends them herself. */
+const RMSG = [
+  ["pay", "Tuwing sweldo", "Ipadala pagkatapos i-save sa GitHub ang bagong sweldo.", 'Magandang araw! Na-update na ang RT LENDING PASSBOOK mo ({SWELDO}). Buksan ang dati mong link. Nasa "SLIP NG SWELDO" ang slip mo at nasa "BALANSE" ang kabuuang utang mo. Kung may kulang pa, pindutin ang "MAGBAYAD GAMIT ANG QR", tapos i-message ang resibo. Salamat!\nRT LENDING CORP.'],
+  ["loan", "Kapag may bagong loan", "Ipadala kapag na-save na sa GitHub ang bagong loan. Ang sulat para rito ay nasa ibaba: Notice of Loan Approval.", 'Magandang araw! Nasa RT LENDING PASSBOOK mo na ang bago mong loan. Buksan ang dati mong link. Nasa "BALANSE" ang bago mong kabuuang utang. Kung may pipirmahan ka, nasa "PIPIRMAHAN" ito. Salamat!\nRT LENDING CORP.'],
+  ["sign", "Kapag may pipirmahan", "Ipadala kapag may bago kang inilagay sa PIPIRMAHAN.", 'Magandang araw! May pipirmahan ka sa RT LENDING PASSBOOK mo. Buksan ang dati mong link, pindutin ang "PIPIRMAHAN", basahin, at pumirma. Salamat!\nRT LENDING CORP.'],
+  ["short", "Kapag may kulang pa", "Ipadala sa may kulang pa sa dues. Ang sulat para rito ay nasa ibaba: Payment Reminder.", 'Magandang araw! May kulang pa sa dues mo ({SWELDO}). Nasa "SLIP NG SWELDO" ng RT LENDING PASSBOOK mo ang halaga. Pindutin ang "MAGBAYAD GAMIT ANG QR", tapos i-message ang resibo. Salamat!\nRT LENDING CORP.'],
+  ["paid", "Kapag natanggap ang bayad", "Ipadala kapag natanggap mo na ang bayad.", 'Magandang araw! Natanggap na ang bayad mo. Makikita mo ito sa RT LENDING PASSBOOK mo sa susunod na update. Salamat!\nRT LENDING CORP.']
+];
+let RM_OPEN = false;
+const rmLbl = () => String(ST.period || "").trim();
+const rmFill = (t) => t.split("{SWELDO}").join(rmLbl() || "ngayong sweldo"); // the payday on the message follows the Excel
+const rmTpl = (v) => { const l = rmLbl(); return l ? v.split(l).join("{SWELDO}") : v; };
+const rmDef = (k) => RMSG.find((m) => m[0] === k)[3];
+const rmText = (k) => rmFill((ST.msgs && ST.msgs[k]) || rmDef(k));
+function rmsgHtml() {
+  return '<details class="rm" id="rm"' + (RM_OPEN ? " open" : "") + "><summary>Mga handang mensahe para sa mga borrower</summary>" +
+    '<p class="muted">Walang pangalan, halaga o link ang mga ito, kaya iisang mensahe ang puwedeng ipasa sa lahat. Puwede mong baguhin ang salita. Ikaw ang magpapadala.</p>' +
+    RMSG.map((m) => '<div class="rmc"><h3>' + E(m[1]) + '</h3><p class="muted">' + E(m[2]) + '</p><textarea data-rmt="' + m[0] + '" aria-label="' + E(m[1]) + '">' + E(rmText(m[0])) + '</textarea><div class="row"><button class="btn sec" data-rm="' + m[0] + '">IPADALA O KOPYAHIN</button><button class="btn lite" data-rmr="' + m[0] + '">Ibalik ang dati</button></div><p class="muted rmn"></p></div>').join("") +
+    '<p class="muted">Ang mensaheng may link ng bawat isa ay nasa PASSBOOK: pindutin ang "Mensahe" sa tabi ng pangalan.</p></details>';
+}
+app.addEventListener("toggle", (e) => { if (e.target.id === "rm") RM_OPEN = e.target.open; }, true);
+app.addEventListener("change", async (e) => {
+  const t = e.target; if (!t.dataset || !t.dataset.rmt) return;
+  const k = t.dataset.rmt, v = rmTpl(t.value.trim()); ST.msgs = ST.msgs || {};
+  if (!v || v === rmDef(k)) { delete ST.msgs[k]; if (!v) t.value = rmText(k); } else ST.msgs[k] = v;
+  await draft(); t.closest(".rmc").querySelector(".rmn").textContent = "Naitala ang salita mo. " + saveHint();
+});
+app.addEventListener("click", async (e) => {
+  const b = e.target.closest ? e.target.closest("[data-rm],[data-rmr]") : null; if (!b) return;
+  const k = b.dataset.rm || b.dataset.rmr, t = app.querySelector('textarea[data-rmt="' + k + '"]'), m = b.closest(".rmc").querySelector(".rmn");
+  if (b.dataset.rmr) { if (ST.msgs && ST.msgs[k]) { delete ST.msgs[k]; await draft(); if (m) m.textContent = "Ibinalik ang dating salita. " + saveHint(); } t.value = rmText(k); return; }
+  const r = await shareOrCopy(t.value), old = "IPADALA O KOPYAHIN";
+  b.textContent = r === "shared" ? "Naibahagi ✓" : r === "copied" ? "Nakopya ✓" : r === "cancel" ? old : "Hindi nakopya"; if (r === "fail") t.select();
+  setTimeout(() => { b.textContent = old; }, 2500);
+});
 /* while she types, the menu lets go of the top so the keyboard does not crowd the field */
 app.addEventListener("focusin", (e) => { if (e.target.matches && e.target.matches("textarea,input[type=text],input[type=number],input[type=password]")) app.classList.add("typing"); });
 app.addEventListener("focusout", () => app.classList.remove("typing"));
@@ -1888,7 +1930,7 @@ function lettersList() {
 }
 function lettersHTML() {
   const k = ST.letters.type in LTR ? ST.letters.type : "REM", L = LTR[k];
-  return '<section class="k k-sulat" id="s-sulat"><h2>Mga sulat</h2><p class="muted">Pumili ng sulat. Lalabas ang mga taong para rito ayon sa Excel. Ginagawa rito ang JPEG, at ikaw ang magpapadala.</p>' +
+  return '<section class="k k-sulat" id="s-sulat"><h2>Mga sulat</h2>' + rmsgHtml() + '<p class="muted">Pumili ng sulat. Lalabas ang mga taong para rito ayon sa Excel. Ginagawa rito ang JPEG, at ikaw ang magpapadala.</p>' +
     '<label for="lt">Sulat</label><select id="lt">' + Object.entries(LTR).map(([kk, v]) => '<option value="' + kk + '"' + (kk === k ? " selected" : "") + ">" + E(v.name) + "</option>").join("") + "</select>" +
     (L.who === "B" || L.who === "I" ? '<label style="font-weight:400"><input type="checkbox" id="lall"' + (ST.letters.all ? " checked" : "") + "> Ipakita ang lahat ng " + (L.who === "B" ? "borrower" : "investor") + "</label>" : "") +
     (k === "YES" ? '<label for="lyr">Taon</label><input type="number" id="lyr" min="2020" max="2100" value="' + E(String(ST.letters.year || String(ST.asof || RT.ymd(Date.now())).slice(0, 4))) + '">' : "") +
