@@ -531,7 +531,7 @@ async function build() {
     const X = ST.scratch, xc = X && X.id && X.cards && l.holder ? X.cards[A.key] : null;
     const scratch = xc && !X.off ? { id: "X|" + X.id, no: xc.no, amt: xc.amt, from: X.from, to: X.to, done: xc.done ? { at: xc.done.at } : null } : undefined;
     let slip; if (A.type === "B") { if (!SLIPS[A.key]) { const old = await slipKept(l); if (old) SLIPS[A.key] = old; } slip = SLIPS[A.key]; } // R9:SLIP
-    people[l.pid] = await RT.seal(await RT.aesKey(l.link), { v: 1, viewer: { name: l.name, role: l.role }, acct: A, items, co: qk && A.type === "B" ? Object.assign({}, ST.co, { qk }) : ST.co, asof: ST.asof, period: ST.period, days: ST.days, updated: now, scratch, slip });
+    people[l.pid] = await RT.seal(await RT.aesKey(l.link), { v: 1, viewer: { name: l.name, role: l.role }, acct: A, items, co: Object.assign({}, ST.co, qk && A.type === "B" ? { qk } : {}, xwCo(A.type)), asof: ST.asof, period: ST.period, days: ST.days, updated: now, scratch, slip });
   }
   const out = { v: 1, updated: now, salt: ST.salt, verifier: ST.verifier, days: ST.days, form: ST.form,
     apply: { co: (ST.co && ST.co.name) || "RT LENDING CORP.", tagline: (ST.co && ST.co.tagline) || "", rate: ST.rate || 0.025 }, admin: await RT.seal(AKEY, Object.assign({}, ST, { dirty: 0 })), people };
@@ -692,6 +692,9 @@ function main() {
     '</select><label for="ct">Pamagat</label><input type="text" id="ct" placeholder="hal. PAGKILALA SA BALANSE"><label for="cl">Laman (isang talata bawat linya)</label><textarea id="cl"></textarea><button class="btn sec" id="cadd">IDAGDAG</button><p id="cam" class="muted"></p></details></section>';
   h += '<section class="k k-items" id="s-set"><details><summary>Kasunduan, patakaran at Google Form</summary>' +
     '<label for="dy">Ilang araw bago ituring na TINANGGAP</label><input type="number" id="dy" min="1" max="60" value="' + ST.days + '">' +
+ '<label for="xwb">Singil sa borrower kapag ipapa-withdraw ang pondong galing sa ibang bank (₱)</label><input type="number" id="xwb" min="0" step="1" inputmode="numeric" value="' + xwNow().b + '">' +
+ '<label for="xww">Bayad sa taga-withdraw para rito (₱)</label><input type="number" id="xww" min="0" step="1" inputmode="numeric" value="' + xwNow().w + '">' +
+ '<p class="muted">Ang singil lang ang makikita ng borrower. Ang bayad lang ang makikita ng taga-withdraw.</p>' +
     '<label>Kusang gagawin na pipirmahan</label>' + Object.entries(AUTO).map(([k, t]) => '<label style="font-weight:400"><input type="checkbox" data-auto="' + k + '"' + (ST.auto[k] ? " checked" : "") + "> " + E(t) + "</label>").join("") +
     ["B", "I", "W", "PN", "PNB"].map((k) => '<label for="tp' + k + '">' + ({ B: "Kasunduan ng borrower", I: "Kasunduan ng investor", W: "Kasunduan ng taga-withdraw", PN: "Promissory Note ng bagong utang", PNB: "Promissory Note ng bonus advance" })[k] + '</label><textarea id="tp' + k + '" rows="10">' + E(ST.tpl[k] || TPL[k]) + "</textarea>").join("") +
     '<p class="muted">Ang «MGA SALITANG ITO» ay kusang napapalitan ng datos. Para lang sa mga bagong pipirmahan ang pagbabago.</p>' +
@@ -732,27 +735,40 @@ function tabMark() {
 function kulayBind() {
   document.querySelectorAll("#tabs .kc").forEach((b) => { b.onclick = () => { TAB = b.dataset.tab; tabShow(true); }; });
 }
+/* R12:XW funds that come in from another bank (not salary, not bonus): the borrower sees only the charge, the withdrawal agent sees only the pay; each number goes only into that person's locked passbook */
+const XW0 = { b: 300, w: 200 };
+const xwNow = () => Object.assign({}, XW0, (ST && ST.xw) || {});
+const xwCo = (t) => { const x = xwNow(); return t === "B" && x.b > 0 ? { xw: x.b } : t === "W" && x.w > 0 ? { xw: x.w } : {}; };
 /* R10:MSG — ready messages for all borrowers. No name, amount or link in them, so one message can go to everyone. She can change the words; she sends them herself. */
 const RMSG = [
   ["pay", "Tuwing sweldo", "Ipadala pagkatapos i-save sa GitHub ang bagong sweldo.", 'Magandang araw! Na-update na ang RT LENDING PASSBOOK mo ({SWELDO}). Buksan ang dati mong link. Nasa "SLIP NG SWELDO" ang slip mo at nasa "BALANSE" ang kabuuang utang mo. Kung may kulang pa, pindutin ang "MAGBAYAD GAMIT ANG QR", tapos i-message ang resibo. Salamat!\nRT LENDING CORP.'],
   ["loan", "Kapag may bagong loan", "Ipadala kapag na-save na sa GitHub ang bagong loan. Ang sulat para rito ay nasa ibaba: Notice of Loan Approval.", 'Magandang araw! Nasa RT LENDING PASSBOOK mo na ang bago mong loan. Buksan ang dati mong link. Nasa "BALANSE" ang bago mong kabuuang utang. Kung may pipirmahan ka, nasa "PIPIRMAHAN" ito. Salamat!\nRT LENDING CORP.'],
   ["sign", "Kapag may pipirmahan", "Ipadala kapag may bago kang inilagay sa PIPIRMAHAN.", 'Magandang araw! May pipirmahan ka sa RT LENDING PASSBOOK mo. Buksan ang dati mong link, pindutin ang "PIPIRMAHAN", basahin, at pumirma. Salamat!\nRT LENDING CORP.'],
   ["short", "Kapag may kulang pa", "Ipadala sa may kulang pa sa dues. Ang sulat para rito ay nasa ibaba: Payment Reminder.", 'Magandang araw! May kulang pa sa dues mo ({SWELDO}). Nasa "SLIP NG SWELDO" ng RT LENDING PASSBOOK mo ang halaga. Pindutin ang "MAGBAYAD GAMIT ANG QR", tapos i-message ang resibo. Salamat!\nRT LENDING CORP.'],
+  ["xwb", "Paalala: pondo mula sa ibang bank", "Para sa mga borrower. Ipadala bilang paalala, o kapag may magpapa-withdraw ng pondong galing sa ibang bank.", 'Magandang araw! Paalala lang: kapag may pumasok sa account mo na galing sa ibang bank (hindi sweldo o bonus) at ipapa-withdraw mo ito, may singil na {SINGIL} bawat withdraw. Salamat!\nRT LENDING CORP.'],
+  ["xww", "Para sa taga-withdraw: pondo mula sa ibang bank", "Para sa taga-withdraw lang. Ipadala kapag may ipapa-withdraw na pondong galing sa ibang bank.", 'Magandang araw! May ipapa-withdraw na pondo mula sa ibang bank sa account ng isang borrower. {BAYAD} ang bayad sa iyo para rito. Salamat!\nRT LENDING CORP.'],
   ["paid", "Kapag natanggap ang bayad", "Ipadala kapag natanggap mo na ang bayad.", 'Magandang araw! Natanggap na ang bayad mo. Makikita mo ito sa RT LENDING PASSBOOK mo sa susunod na update. Salamat!\nRT LENDING CORP.']
 ];
 let RM_OPEN = false;
 const rmLbl = () => String(ST.period || "").trim();
-const rmFill = (t) => t.split("{SWELDO}").join(rmLbl() || "ngayong sweldo"); // the payday on the message follows the Excel
-const rmTpl = (v) => { const l = rmLbl(); return l ? v.split(l).join("{SWELDO}") : v; };
+const rmFill = (t) => { const x = xwNow(); return t.split("{SWELDO}").join(rmLbl() || "ngayong sweldo").split("{SINGIL}").join(P$(x.b)).split("{BAYAD}").join(P$(x.w)); }; // the payday and the amounts follow the Excel and the settings
+const rmTpl = (v) => { const l = rmLbl(), x = xwNow(); if (l) v = v.split(l).join("{SWELDO}"); return v.split(P$(x.b)).join("{SINGIL}").split(P$(x.w)).join("{BAYAD}"); };
 const rmDef = (k) => RMSG.find((m) => m[0] === k)[3];
 const rmText = (k) => rmFill((ST.msgs && ST.msgs[k]) || rmDef(k));
 function rmsgHtml() {
-  return '<details class="rm" id="rm"' + (RM_OPEN ? " open" : "") + "><summary>Mga handang mensahe para sa mga borrower</summary>" +
-    '<p class="muted">Walang pangalan, halaga o link ang mga ito, kaya iisang mensahe ang puwedeng ipasa sa lahat. Puwede mong baguhin ang salita. Ikaw ang magpapadala.</p>' +
+  return '<details class="rm" id="rm"' + (RM_OPEN ? " open" : "") + "><summary>Mga handang mensahe</summary>" +
+    '<p class="muted">Walang pangalan o link ang mga ito, kaya iisang mensahe ang puwedeng ipasa sa lahat ng pinapadalhan nito. Puwede mong baguhin ang salita. Ikaw ang magpapadala.</p>' +
     RMSG.map((m) => '<div class="rmc"><h3>' + E(m[1]) + '</h3><p class="muted">' + E(m[2]) + '</p><textarea data-rmt="' + m[0] + '" aria-label="' + E(m[1]) + '">' + E(rmText(m[0])) + '</textarea><div class="row"><button class="btn sec" data-rm="' + m[0] + '">IPADALA O KOPYAHIN</button><button class="btn lite" data-rmr="' + m[0] + '">Ibalik ang dati</button></div><p class="muted rmn"></p></div>').join("") +
     '<p class="muted">Ang mensaheng may link ng bawat isa ay nasa PASSBOOK: pindutin ang "Mensahe" sa tabi ng pangalan.</p></details>';
 }
 app.addEventListener("toggle", (e) => { if (e.target.id === "rm") RM_OPEN = e.target.open; }, true);
+app.addEventListener("change", async (e) => { // R12:XW the two amounts are kept as soon as they are typed
+  if (e.target.id !== "xwb" && e.target.id !== "xww") return;
+  const n = (id) => Math.max(0, Math.round(Number($(id).value) || 0));
+  ST.xw = { b: n("#xwb"), w: n("#xww") }; await draft();
+  app.querySelectorAll("#rm textarea[data-rmt]").forEach((t) => { t.value = rmText(t.dataset.rmt); }); // the ready messages show the new amounts at once
+  const m = $("#fsm"); if (m) m.innerHTML = '<span class="ok">Naitala ang singil at ang bayad.</span> ' + E(saveHint());
+});
 app.addEventListener("change", async (e) => {
   const t = e.target; if (!t.dataset || !t.dataset.rmt) return;
   const k = t.dataset.rmt, v = rmTpl(t.value.trim()); ST.msgs = ST.msgs || {};
@@ -1866,6 +1882,11 @@ async function letterJpeg(k, t) {
   c.width = W; c.height = 5200;
   x.fillStyle = "#FFFFFF"; x.fillRect(0, 0, W, c.height);
   const wrap = (t2, font, w) => { x.font = font; const out = []; let l = ""; String(t2).split(" ").forEach((wd) => { const tt = l ? l + " " + wd : wd; if (x.measureText(tt).width > w && l) { out.push(l); l = wd; } else l = tt; }); if (l) out.push(l); return out; };
+ const jfill = (ln, x0, yy, w, last) => { // R11:JUSTIFY every line of a paragraph but its last reaches both margins
+  const ws = ln.split(" ").filter(Boolean), tw = ws.reduce((s2, q) => s2 + x.measureText(q).width, 0), gap = ws.length > 1 ? (w - tw) / (ws.length - 1) : 0;
+  if (last || ws.length < 2 || gap > x.measureText(" ").width * 4) { x.fillText(ln, x0, yy); return; }
+  let cx = x0; ws.forEach((q) => { x.fillText(q, cx, yy); cx += x.measureText(q).width + gap; });
+ };
   const logo = await logoImg(), lh = 150, lw = lh * logo.width / logo.height;
   x.drawImage(logo, PD, 54, lw, lh);
   x.fillStyle = "#8C6424"; x.font = "italic 30px Georgia"; x.fillText((ST.co && ST.co.tagline) || "", PD + lw + 36, 140); // R5: the logo carries the name
@@ -1887,7 +1908,7 @@ async function letterJpeg(k, t) {
   tx.lines.forEach((p) => {
     const kv = /^([^:]{3,40}):\s(.+)$/.exec(p);
     if (kv && kv[2].length <= 40 && /[₱\d]/.test(kv[2])) { x.font = "30px Arial"; x.fillText(kv[1] + ":", PD + 30, y); x.font = "bold 30px Arial"; x.textAlign = "right"; x.fillText(kv[2], W - PD - 30, y); x.textAlign = "left"; y += 50; return; }
-    wrap(p, "30px Arial", W - 2 * PD).forEach((ln) => { x.font = "30px Arial"; x.fillText(ln, PD, y); y += 46; });
+    const pl = wrap(p, "30px Arial", W - 2 * PD); pl.forEach((ln, n) => { x.font = "30px Arial"; jfill(ln, PD, y, W - 2 * PD, n === pl.length - 1); y += 46; });
     y += 20;
   });
   if (t.it) { // Promissory Note copy: the borrower's own signature
