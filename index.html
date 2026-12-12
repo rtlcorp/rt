@@ -153,6 +153,11 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 .gabay dd{margin:2px 0 0}
 .gabay details>p{margin:0;padding:0 16px 14px}
 .payqr #wm{display:none}
+img.keep.slipimg{margin:0 0 8px;background:#fff;cursor:zoom-in;height:auto}
+.zoomx{overflow:auto;max-height:74vh;border:1px solid var(--line);border-radius:8px;background:#fff;-webkit-overflow-scrolling:touch}
+.zoomx img.keep{width:230%;max-width:none;margin:0;border:0;border-radius:0}
+.note ol.how{margin:8px 0 0}
+.note a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .qr{text-align:center}
 .qr h3{text-align:left}
 .qr img.keep{width:min(250px,76%);margin:4px auto 12px;padding:10px;background:#fff;image-rendering:pixelated}
@@ -240,18 +245,29 @@ function gabay(P) {
     "May tanong o hindi ka sang-ayon? Pindutin ang \"May tanong o tutol\" at isulat ito. Sasagutin ka ng " + co + " dito rin sa passbook.",
     "Kapag walang pirma o tutol sa loob ng " + days() + " araw, ituturing na TINANGGAP ang papel."]);
   const papers = (rows) => dl("Mga papel sa PIPIRMAHAN", [["KASUNDUAN AT PAGKILALA", "Ang kasunduan sa " + coEnd]].concat(rows, [["EXTRA at EXTRA SINGIL", "Lumalabas kapag may extra na ibinigay o siningil."]]));
-  const save = ol("Paano mag-save ng kopya", [
-    "Pindutin ang I-SAVE sa itaas, tapos ang I-SAVE ANG PASSBOOK (JPEG).",
-    "Mase-save sa phone mo ang larawan ng passbook. May pangalan at petsa ito.",
-    "Hanapin ito sa Downloads o Gallery. Kung wala roon, pindutin nang matagal ang larawang lalabas at piliin ang save o download.",
-    "Para sa isang papel, buksan ito sa PIPIRMAHAN at pindutin ang \"I-save ang kopya (JPEG)\"."]);
+  const own = !!(S && S.slip && S.slip.length); // the borrower's own slip, as the Excel draws it
+  const save = ol("Paano mag-save ng kopya", (own ? ['Para sa slip: sa SLIP NG SWELDO, pindutin ang "I-SAVE ANG SLIP (JPEG)".'] : []).concat([
+    (own ? "Para sa buong passbook: pindutin" : "Pindutin") + ' ang I-SAVE sa itaas, tapos ang "I-SAVE ANG PASSBOOK (JPEG)". May pangalan at petsa ang kopya.',
+    "Para sa isang papel: buksan ito sa PIPIRMAHAN at pindutin ang \"I-save ang kopya (JPEG)\".",
+    "Hanapin ang na-save sa Downloads o Gallery ng phone mo.",
+    'Kung nasa Messenger ka, hindi ito makakapag-save. Pindutin ang ⋯ sa kanang itaas, piliin ang "Open in external browser" o "Open in Chrome", at doon mag-save.']));
   const ask = ul("May tanong ka", [
     "Kung tungkol sa isang papel ang tanong, buksan ito sa PIPIRMAHAN at pindutin ang \"May tanong o tutol\".",
     "Para sa ibang tanong, i-message ang " + coEnd]);
   const payday = (rows) => ol("Tuwing sweldo", ["Hintayin ang mensahe ng " + co + " na updated na ang passbook.", "Buksan ang link mo. " + slip + " agad ang lalabas."].concat(rows, ["Hindi na ipapadala ang slip. Dito na ito makikita."]));
   if (B) return open + btns +
-    payday(["Kung \"Hindi pa ang sweldo\" ang nakasulat, hindi pa ito na-update. Buksan ulit mamaya.", "Ang slip ng mga naunang sweldo ay nasa PIPIRMAHAN."]) +
-    dl("Ang laman ng SLIP NG SWELDO", [
+    payday([own ? 'Kapag "STATEMENT OF ACCOUNT" ang pamagat ng slip, wala pang pumapasok na sweldo o bayad ngayong period. Buksan ulit mamaya.'
+      : "Kung \"Hindi pa ang sweldo\" ang nakasulat, hindi pa ito na-update. Buksan ulit mamaya.", "Ang slip ng mga naunang sweldo ay nasa PIPIRMAHAN."]) +
+    (own ? dl("Ang laman ng SLIP NG SWELDO", [
+      ["SALARY DEDUCTION", "Ang dues ngayong sweldo: ang dapat ikaltas (Due), ang nakaltas (Deducted) at ang kulang (Shortfall)."],
+      ["NET SENT TO GCASH", "Ang natira sa sweldo mo pagkatapos ng kaltas. Ito ang ipinadala sa iyo."],
+      ["NEW LOANS / ADVANCES THIS PERIOD", "Ang bagong utang o advance ngayong period, kapag mayroon."],
+      ["BALANCE", "Ang natitirang utang mo, ang kaltas kada sweldo, at ang dues na hindi pa bayad."],
+      ["NEXT PAYDAY", "Ang ikakaltas sa susunod na sweldo."],
+      ["FOR DUES PAYMENTS", "Ang QR na pagbabayaran mo at ang isusulat sa notes."],
+      ["DEDUCTION HISTORY", "Ang dapat ikaltas at ang nakaltas sa mga huling sweldo."]],
+      'Pindutin ang slip para palakihin. Para ma-save, pindutin ang "I-SAVE ANG SLIP (JPEG)".')
+    : dl("Ang laman ng SLIP NG SWELDO", [
       ["Ipinadala sa iyo", "Ang natira sa sweldo mo pagkatapos ng kaltas. Ito ang ipinadala sa GCash o bank account mo."],
       ["Sweldo na pumasok", "Ang sweldong pumasok sa ATM mo."],
       ["Dues", "Ang kaltas sa regular na utang: " + A.ratePct + " ng utang bawat sweldo."],
@@ -260,8 +276,8 @@ function gabay(P) {
       ["December LESS", "Ang bawas sa dues tuwing Disyembre, kapag mayroon."],
       ["Dapat ikaltas", "Ang kabuuang dapat ikaltas ngayong sweldo."],
       ["Nakaltas", "Ang talagang nakaltas sa sweldo mo."],
-      ["Kulang pa", "Ang hindi nakaltas dahil kulang ang sweldo. Lalabas din ito sa BALANSE hanggang mabayaran."]]) +
-    (P.co.qr ? ol("Paano magbayad", ['Pindutin ang "MAGBAYAD GAMIT ANG QR". Nasa BALANSE ito, at nasa SLIP NG SWELDO kapag may Kulang pa.'].concat(payHow(P, A.period && A.period.start ? payRef(A) : ""))) +
+      ["Kulang pa", "Ang hindi nakaltas dahil kulang ang sweldo. Lalabas din ito sa BALANSE hanggang mabayaran."]])) +
+    (P.co.qr ? ol("Paano magbayad", ['Pindutin ang "MAGBAYAD GAMIT ANG QR". ' + (own ? "Nasa SLIP NG SWELDO ito at nasa BALANSE." : "Nasa BALANSE ito, at nasa SLIP NG SWELDO kapag may Kulang pa.")].concat(payHow(P, A.period && A.period.start ? payRef(A) : ""))) +
       ul("Kapag may Kulang pa", [
         "Bayaran ito bago matapos ang payroll period (ika-15 o katapusan ng buwan) para walang surcharge.",
         'Sundin ang "Paano magbayad" sa gabay na ito.',
@@ -309,15 +325,65 @@ function gabay(P) {
 }
 /* SAVE ONLY: a copy goes straight to the phone (no share sheet), marked with the viewer's name and the date */
 function markFor(name) { return ("PARA KAY " + name + " · " + new Date().toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })).toUpperCase(); }
-function keepJpeg(blob, name, el, btn) {
+const IAB = /FBAN|FBAV|FB_IAB|FB4A|FBIOS|Messenger|Instagram/i.test(navigator.userAgent); // the browser inside Messenger or Facebook: it does not save files
+function dl(blob, name) {
   const url = URL.createObjectURL(blob), a = document.createElement("a");
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  if (el) el.innerHTML = "Sine-save sa phone mo: <b>" + E(name) + "</b><br>Kung wala sa Downloads o Gallery, pindutin nang matagal ang larawan sa ibaba at piliin ang I-save o Download." +
-    '<img class="keep" src="' + url + '" alt="' + E(name) + '">';
+  return url;
+}
+function savedNote(name, where) {
+  if (!IAB) return "Sine-save sa phone mo: <b>" + E(name) + "</b><br>Kung wala sa Downloads o Gallery, pindutin nang matagal " + where + " at piliin ang I-save o Download.";
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent), out = ios ? "Safari" : "Chrome";
+  const go = ios ? "x-safari-" + location.href : /Android/i.test(navigator.userAgent) ? "intent://navigate?url=" + location.href + "#Intent;scheme=googlechrome;package=com.android.chrome;end" : "";
+  return "Hindi nakakapag-save ang browser ng Messenger. Buksan muna ang passbook sa " + out + ":" +
+    '<ol class="how"><li>Pindutin ang ⋯ sa kanang itaas.</li><li>Piliin ang "Open in external browser" o "Open in ' + out + '".</li><li>Doon, pindutin ulit ang button na ito.</li></ol>' +
+    (go ? '<a class="btn sec" href="' + E(go) + '">BUKSAN SA ' + out.toUpperCase() + "</a>" : "");
+}
+function keepJpeg(blob, name, el, btn) {
+  const url = dl(blob, name);
+  if (el) el.innerHTML = savedNote(name, "ang larawan sa ibaba") + '<img class="keep" src="' + url + '" alt="' + E(name) + '">';
   if (btn) { // the button just tapped goes to the top and its result is right under it; again once the picture has its height
     const show = () => btn.scrollIntoView(); show();
     const im = el && el.querySelector("img.keep"); if (im) im.onload = show;
   }
+}
+/* SLIP: the borrower's own slip, drawn stroke by stroke the way the Excel draws it. RT Admin writes the strokes down when it reads the Excel. */
+const SLIP_DO = "scale translate rotate save restore beginPath closePath moveTo lineTo rect arc fill stroke clip fillRect strokeRect fillText strokeText drawImage setLineDash".split(" ");
+const SLIP_SET = "fillStyle strokeStyle lineWidth font textAlign textBaseline globalAlpha lineCap lineJoin".split(" ");
+async function slipMake(P) {
+  const sl = P.slip; if (!sl || !sl.pages || !sl.pages.length || typeof DecompressionStream === "undefined") return null;
+  const pics = {};
+  for (const id of Object.keys(P.imgs || {})) { const im = new Image(); im.src = P.imgs[id]; try { await im.decode(); pics[id] = im; } catch (_) {} }
+  const out = [];
+  for (const pg of sl.pages) {
+    if (!(pg.w > 0 && pg.h > 0 && pg.w * pg.h < 3e7)) return null;
+    const ops = JSON.parse(await new Response(new Blob([RT.ub64u(pg.z)]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text());
+    const c = document.createElement("canvas"); c.width = pg.w; c.height = pg.h; const x = c.getContext("2d");
+    for (const o of ops) {
+      if (o[0] === "=") { if (SLIP_SET.includes(o[1])) x[o[1]] = o[2]; continue; }
+      if (!SLIP_DO.includes(o[0])) continue;
+      const a = o.slice(1).map((v) => (v && typeof v === "object" && !Array.isArray(v) ? pics[v.i] : v));
+      if (o[0] === "drawImage" && !a[0]) continue;
+      x[o[0]].apply(x, a);
+    }
+    const blob = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.92));
+    out.push({ blob, url: URL.createObjectURL(blob), w: pg.w, h: pg.h });
+  }
+  return out;
+}
+function saveSlip() {
+  const A = S.P.acct, say = $("#slipsay");
+  const per = String((A.period && A.period.label) || "").replace(/[\u2013\u2014]/g, "-").replace(/[^A-Za-z0-9 \-]/g, "").replace(/\s+/g, " ").trim().toUpperCase();
+  const base = "RT SLIP " + A.name.replace(/[^A-Z0-9 ]/gi, "") + (per ? " " + per : "");
+  S.slip.forEach((g, i) => setTimeout(() => dl(g.blob, base + (S.slip.length > 1 ? " P" + (i + 1) : "") + ".jpg"), i * 700));
+  say.innerHTML = savedNote(base + ".jpg", "ang slip sa itaas");
+  say.scrollIntoView({ block: "nearest" });
+}
+function openZoom(i) {
+  const g = S.slip && S.slip[i]; if (!g) return;
+  pane.innerHTML = '<div class="top"><span class="chip calm">Slip</span><button class="close" data-close>Isara</button></div>' +
+    '<div class="zoomx"><img class="keep" src="' + g.url + '" alt="Slip ng sweldo"></div><div class="note">I-slide ang slip para makita ang lahat ng bahagi nito.</div>';
+  sheet.hidden = false; pane.scrollTop = 0;
 }
 function pbLines() {
   const out = [], txt = (n) => (n ? n.textContent.replace(/\s+/g, " ").trim() : "");
@@ -359,8 +425,11 @@ async function boot() {
   if (!box) return fail("Hindi makita ang passbook.", "Maaaring luma na ang link. Humingi ng bagong link sa RT LENDING CORP.");
   let P;
   try { P = await RT.open(await RT.aesKey(link), box); } catch (_) { return fail("Hindi mabuksan ang passbook.", "Humingi ng bagong link sa RT LENDING CORP."); }
-  if (P.co && P.co.qk && D.qr) { try { P.co.qr = (await RT.open(await RT.aesKey("qr|" + P.co.qk), D.qr)).png; } catch (_) {} } // QR: only a borrower's passbook holds the key to the pay QR
+  if (P.co && P.co.qk && D.qr) { // QR: only a borrower's passbook holds the key to the pay QR and to the pictures of the slip
+    try { const as = await RT.open(await RT.aesKey("qr|" + P.co.qk), D.qr); if (as.png) P.co.qr = as.png; P.imgs = as.imgs || {}; } catch (_) {}
+  }
   S = { link, pid, D, P, mem: RT.get("rt:" + pid, { sig: {}, ask: {}, queue: [], scr: {} }) };
+  try { S.slip = await slipMake(P); } catch (_) { S.slip = null; }
   S.mem.scr = S.mem.scr || {};
   render();
   wm();
@@ -430,7 +499,11 @@ function render() {
 
   if (A.type === "B") {
     const p = A.period;
-    h += '<section class="band" id="slip"' + tab("slip") + '><h2>Slip ng sweldo · ' + E(p.label) + "</h2><div class=\"card\">" +
+    const own = S.slip && S.slip.length; // SLIP: the borrower's own slip, as the Excel draws it; the rows stay underneath for the saved copy of the passbook
+    h += '<section class="band" id="slip"' + tab("slip") + '><h2>Slip ng sweldo · ' + E(p.label) + "</h2>" +
+      (own ? S.slip.map((g, i) => '<img class="keep slipimg" data-zoom="' + i + '" src="' + g.url + '" width="' + g.w + '" height="' + g.h + '" alt="Slip ng sweldo">').join("") +
+        '<div class="note" style="margin:0 0 6px">Pindutin ang slip para palakihin.</div><button class="btn pri" id="slipsave">I-SAVE ANG SLIP (JPEG)</button><div class="note" id="slipsay"></div>' + payBtn : "") +
+      '<div class="card"' + (own ? " hidden" : "") + ">" +
       '<div class="bigl">Ipinadala sa iyo</div><div class="big">' + P$(p.sent) + "</div>" +
       '<div style="margin-top:8px"><span class="chip ' + (p.status === "BAYAD NA" || p.status === "PAID" ? "ok" : p.kulang > 0.004 ? "bad" : "wait") + '">' + E(p.statusText) + "</span></div>" +
       rows([["Sweldo na pumasok", p.salary > 0 ? P$(p.salary) : "wala pa"], ["Dues (" + A.ratePct + " ng utang)", P$(p.due)], p.bint ? ["Bonus interest", P$(p.bint)] : null,
@@ -478,6 +551,7 @@ function render() {
     "Para sa iyo lang ang passbook na ito. Huwag ibahagi ang link.<br>Na-update: " + E(RT.stamp(P.updated)) + "<br>Prepared by: " + E(P.co.name) + "</div></div>";
   shell(h);
   const sb = $("#savepb"); if (sb) sb.onclick = savePassbook;
+  const ss = $("#slipsave"); if (ss) ss.onclick = saveSlip;
   const mn = $("#menu"); if (mn) app.style.setProperty("--mh", mn.offsetHeight + "px");
 }
 
@@ -540,9 +614,8 @@ async function saveQr() {
     x.fillStyle = "#0B2550"; x.textAlign = "center"; x.font = "700 34px Arial, sans-serif"; x.fillText(co.name, c.width / 2, h + 2 * m + 26, c.width - 48);
     if (co.pay) { x.font = "26px Arial, sans-serif"; x.fillText(co.pay, c.width / 2, h + 2 * m + 70, c.width - 48); }
     const blob = await new Promise((res) => c.toBlob(res, "image/png"));
-    const url = URL.createObjectURL(blob), a = document.createElement("a");
-    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
-    say.innerHTML = "Sine-save sa phone mo: <b>" + E(name) + "</b><br>Kung wala sa Downloads o Gallery, pindutin nang matagal ang QR sa itaas at piliin ang I-save o Download.";
+    const url = dl(blob, name); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    say.innerHTML = savedNote(name, "ang QR sa itaas");
   } catch (_) { say.textContent = "Hindi na-save. Pindutin nang matagal ang QR sa itaas at piliin ang I-save o Download."; }
   say.scrollIntoView({ block: "nearest" });
 }
@@ -743,10 +816,11 @@ function appLines(a) {
 }
 
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-item],[data-close],[data-go],[data-xs],[data-pay]");
+  const t = e.target.closest("[data-item],[data-close],[data-go],[data-xs],[data-pay],[data-zoom]");
   if (!t) { if (e.target === sheet) { sheet.hidden = true; if (pane.querySelector(".xs")) render(); } return; }
   if (t.dataset.xs) openScratch();
   else if (t.dataset.pay) openPay();
+  else if (t.dataset.zoom) openZoom(+t.dataset.zoom);
   else if (t.dataset.item) openItem(t.dataset.item);
   else if (t.hasAttribute("data-close")) sheet.hidden = true;
   else if (t.dataset.go) go(t.dataset.go);
