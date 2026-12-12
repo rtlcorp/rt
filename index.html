@@ -87,9 +87,12 @@ h2{font:700 15px/1.2 Arial,sans-serif;color:var(--gold2);letter-spacing:.06em;ma
 .xsb{display:flex;gap:12px;align-items:center;width:100%;min-height:68px;border:0;border-radius:12px;padding:12px 16px;background:linear-gradient(135deg,#ffa502,#ff6348);color:#fff;font:inherit;font-size:17px;text-align:left;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.18)}
 .xsb.done{background:linear-gradient(135deg,#2ed573,#1e90ff)}.xsb .xsi{font-size:30px;flex:none}.xsb .xst{flex:1}.xsb b{display:block;font-weight:900;font-size:18px}.xsb small{display:block;font-size:15px}
 /* sheet */
-.sheet{position:fixed;inset:0;background:rgba(7,27,63,.55);display:flex;justify-content:center;align-items:flex-end;z-index:9}
+.sheet{position:fixed;inset:0;background:rgba(7,27,63,.55);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-top:20px;z-index:9}
+html.lock{overflow:hidden}
 .sheet[hidden]{display:none}
-.pane{background:var(--paper);width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px 28px}
+.pane{background:var(--paper);width:100%;max-width:560px;flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0;padding:0 18px 28px}
+.pane>.top{position:sticky;top:0;z-index:3;background:var(--paper);margin:0 -18px 8px;padding:12px 18px 8px;box-shadow:0 6px 8px -8px rgba(7,27,63,.3)}
+.pane>#xsh{padding-top:18px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
 .close{border:0;background:var(--cream);color:var(--navy);font:700 16px Arial;border-radius:999px;min-width:48px;min-height:48px;padding:0 16px;cursor:pointer}
 .doc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin:10px 0}
@@ -154,7 +157,7 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 .gabay details>p{margin:0;padding:0 16px 14px}
 .payqr #wm{display:none}
 img.keep.slipimg{margin:0 0 8px;background:#fff;cursor:zoom-in;height:auto}
-.zoomx{overflow:auto;max-height:74vh;border:1px solid var(--line);border-radius:8px;background:#fff;-webkit-overflow-scrolling:touch}
+.zoomx{overflow:auto;overscroll-behavior:contain;max-height:74vh;max-height:calc(var(--vh,84vh) - 190px);border:1px solid var(--line);border-radius:8px;background:#fff;-webkit-overflow-scrolling:touch}
 .zoomx img.keep{width:230%;max-width:none;margin:0;border:0;border-radius:0}
 .note ol.how{margin:8px 0 0}
 .note a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
@@ -601,7 +604,10 @@ function openPay() {
   sheet.hidden = false; pane.scrollTop = 0;
   $("#qrsave").onclick = saveQr;
 }
-new MutationObserver(() => { if (sheet.hidden) document.documentElement.classList.remove("payqr"); }).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
+// the open pane is sized to the part of the screen that shows (Chrome on a phone hides and shows its bars), so "Isara" at its top is always in reach
+  const fitSheet = () => { if (sheet.hidden) return; const h = Math.floor(window.innerHeight / (parseFloat(document.documentElement.style.zoom) || 1)) + "px"; sheet.style.bottom = "auto"; sheet.style.height = h; sheet.style.setProperty("--vh", h); };
+  window.addEventListener("resize", fitSheet); if (window.visualViewport) window.visualViewport.addEventListener("resize", fitSheet);
+  new MutationObserver(() => { document.documentElement.classList.toggle("lock", !sheet.hidden); fitSheet(); if (sheet.hidden) document.documentElement.classList.remove("payqr"); }).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
 async function saveQr() {
   const im = $("#qrimg"), say = $("#say"), co = S.P.co;
   const name = String(co.name).replace(/[^A-Za-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim() + " QR.png";
