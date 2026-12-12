@@ -106,14 +106,26 @@
   };
 
   /* ---------- signed copy (JPEG) ---------- */
-  RT.copyJpeg = async function (o) { // o: {head?, co, tagline, title, lines, holder, viewer, role, status, sigs:[{name, role, at, path}], code, id}
+  RT.copyJpeg = async function (o) { // o: {head?, co, tagline, title, lines, holder, viewer, role, status, sigs:[{name, role, at, path}], code, id, mark?}
+    // lines: a string, or {t, amt?, head?, bold?, dim?, sub?, color?} for the passbook copy; mark: the faint "PARA KAY …" across the whole copy
     const W = 1080, P = 72, c = document.createElement("canvas"), x = c.getContext("2d");
     const lineH = 40, wrapW = W - 2 * P;
     x.font = "34px Arial";
-    function wrap(t, font) { x.font = font; const words = String(t).split(" "), out = []; let l = ""; words.forEach((w) => { const tt = l ? l + " " + w : w; if (x.measureText(tt).width > wrapW && l) { out.push(l); l = w; } else l = tt; }); if (l) out.push(l); return out; }
-    const body = []; o.lines.forEach((t) => { wrap(t, "32px Arial").forEach((l, i) => body.push({ t: l, gap: i === 0 })); });
-    const H = 520 + body.length * lineH + o.sigs.length * 250 + 220;
-    c.width = W; c.height = H; x.fillStyle = "#FFFDF8"; x.fillRect(0, 0, W, H);
+    function wrap(t, font, w) { x.font = font; const ww = w || wrapW, words = String(t).split(" "), out = []; let l = ""; words.forEach((wd) => { const tt = l ? l + " " + wd : wd; if (x.measureText(tt).width > ww && l) { out.push(l); l = wd; } else l = tt; }); if (l) out.push(l); return out; }
+    const body = [];
+    o.lines.forEach((ln) => {
+      const L = typeof ln === "string" ? { t: ln } : ln;
+      if (L.head) { body.push({ t: String(L.t).toUpperCase(), head: true }); return; }
+      x.font = "bold 32px Arial";
+      const aw = L.amt ? x.measureText(L.amt).width + 28 : 0;
+      wrap(L.t, (L.bold ? "bold " : "") + "32px Arial", wrapW - aw).forEach((l, i) => body.push({ t: l, gap: i === 0, amt: i === 0 ? L.amt : "", bold: !!L.bold, dim: !!L.dim, color: L.color }));
+      if (L.sub) wrap(L.sub, "26px Arial", wrapW - aw).forEach((l) => body.push({ t: l, sub: true }));
+    });
+    const hBody = body.reduce((n, b) => n + (b.head ? 70 : b.sub ? 34 : lineH + (b.gap ? 8 : 0)), 0);
+    const H = 520 + hBody + o.sigs.length * 250 + 220;
+    const k = Math.min(1, 14000 / H); // a canvas has a largest size: a very long copy is drawn smaller instead of failing
+    c.width = Math.round(W * k); c.height = Math.round(H * k); if (k < 1) x.scale(k, k);
+    x.fillStyle = "#FFFDF8"; x.fillRect(0, 0, W, H);
     x.fillStyle = "#0B2550"; x.fillRect(0, 0, W, 210);
     x.fillStyle = "#D9B26A"; x.font = "bold 30px Arial"; x.fillText(o.co, P, 78);
     x.fillStyle = "#FFFFFF"; x.font = "bold 50px Georgia"; x.fillText(o.head || "PAGKILALA", P, 142);
@@ -122,8 +134,14 @@
     wrap(o.title, "bold 34px Arial").forEach((l) => { x.fillText(l, P, y); y += 44; });
     x.fillStyle = "#5B6475"; x.font = "26px Arial"; x.fillText(o.holder + (o.role ? "  ·  " + o.role : ""), P, y + 6); y += 56;
     x.strokeStyle = "#E6DCC6"; x.lineWidth = 2; x.beginPath(); x.moveTo(P, y); x.lineTo(W - P, y); x.stroke(); y += 50;
-    x.fillStyle = "#1B2333";
-    body.forEach((b) => { if (b.gap) y += 8; x.font = "32px Arial"; x.fillText(b.t, P, y); y += lineH; });
+    body.forEach((b) => {
+      if (b.head) { y += 26; x.fillStyle = "#8C6424"; x.font = "bold 28px Arial"; x.fillText(b.t, P, y); y += 44; return; }
+      if (b.sub) { x.fillStyle = "#5B6475"; x.font = "26px Arial"; x.fillText(b.t, P, y); y += 34; return; }
+      if (b.gap) y += 8;
+      x.fillStyle = b.dim ? "#5B6475" : "#1B2333"; x.font = (b.bold ? "bold " : "") + "32px Arial"; x.fillText(b.t, P, y);
+      if (b.amt) { x.textAlign = "right"; x.font = "bold 32px Arial"; x.fillStyle = b.color || "#1B2333"; x.fillText(b.amt, W - P, y); x.textAlign = "left"; }
+      y += lineH;
+    });
     y += 30;
     o.sigs.forEach((s) => {
       x.fillStyle = "#F4EEDF"; x.fillRect(P, y, W - 2 * P, 170);
@@ -138,6 +156,13 @@
     x.font = "bold 34px Arial"; x.fillText(o.status.text, P, y + 20);
     x.fillStyle = "#5B6475"; x.font = "22px Arial"; x.fillText("Code " + o.code + "  ·  " + o.id, P, y + 64);
     x.fillText("Prepared by: " + o.co, P, y + 98);
+    if (o.mark) {
+      x.save(); x.translate(W / 2, H / 2); x.rotate(-24 * Math.PI / 180);
+      x.fillStyle = "rgba(11,37,80,0.09)"; x.font = "bold 30px Arial";
+      const R = Math.hypot(W, H) / 2 + 200, tw = x.measureText(o.mark).width + 140;
+      for (let yy = -R, row = 0; yy < R; yy += 190, row++) for (let xx = -R - (row % 2 ? tw / 2 : 0); xx < R; xx += tw) x.fillText(o.mark, xx, yy);
+      x.restore();
+    }
     return await new Promise((res) => c.toBlob(res, "image/jpeg", 0.9));
   };
 
