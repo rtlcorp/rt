@@ -138,6 +138,11 @@ let D = null, MASTER = null, AKEY = null, ST = null, LINKS = {}, MSG = "";
 let HERE = null; // R5:HERE a result shown right under what was tapped
 let TAB = "up", UNSAVED = false; // R7:TABS the part on screen, and whether a change still waits for I-SAVE SA GITHUB
 
+/* R13:KAS the charge and the pay for funds from another bank, in the borrower and taga-withdraw agreements; each sees only their own amount */
+const XW_LINE = {
+  B: "Kapag ipinapa-withdraw ko sa «CO» ang perang pumasok sa account ko na galing sa ibang bank (hindi sweldo o bonus), may singil na «SINGIL_IBANG_BANK» bawat withdraw.",
+  W: "Para sa bawat withdraw ng perang galing sa ibang bank na pumasok sa account ng borrower (hindi sweldo o bonus), «BAYAD_IBANG_BANK» ang bayad sa akin."
+};
 const TPL = {
   B: "Ako si «PANGALAN» («ID»), borrower ng «CO».\n" +
      "1. Kinikilala ko na hanggang «PETSA», ang utang ko ay: regular na utang «PRINCIPAL»; bonus advance «BONUS»; hindi pa bayad na dues (kasama ang surcharge) «KULANG».\n" +
@@ -145,10 +150,11 @@ const TPL = {
      "3. Ang dues na hindi nakaltas ay ARREARS. Kapag hindi pa bayad pagkatapos ng payroll period, may surcharge na «SUR» sa bawat «BLOCK» na kulang (ang kulang na mas mababa sa «BLOCK» ay bilang na «BLOCK»), at nadadagdag ito kada period.\n" +
      "4. Ang sweldong pumasok hanggang «LATE» araw pagkatapos ng period ay ibinibilang sa period na iyon, at may «GRACE» araw na palugit para bayaran ang kulang.\n" +
      "5. Ang sobra ng sweldo ko pagkatapos ng kaltas ay ibinibigay sa akin (GCash o ayon sa napagkasunduan).\n" +
-     "6. Ang bawat pagkilala sa passbook ko (slip, bagong utang, balanse at iba pa) ay ituturing kong TINANGGAP kapag wala akong pirma o tutol sa loob ng «ARAW» araw mula nang maipadala.\n" +
-     "7. Naka-lock ang pirma ko at hindi na mababago o mabubura.\n" +
-     "8. Pumapayag ako na itala at gamitin ng «CO» ang personal kong datos para lamang sa pautang na ito, ayon sa Data Privacy Act of 2012 (RA 10173).\n" +
-     "9. Para sa akin lang ang link ng passbook ko, at hindi ko ito ibabahagi.",
+     "6. " + XW_LINE.B + "\n" +
+     "7. Ang bawat pagkilala sa passbook ko (slip, bagong utang, balanse at iba pa) ay ituturing kong TINANGGAP kapag wala akong pirma o tutol sa loob ng «ARAW» araw mula nang maipadala.\n" +
+     "8. Naka-lock ang pirma ko at hindi na mababago o mabubura.\n" +
+     "9. Pumapayag ako na itala at gamitin ng «CO» ang personal kong datos para lamang sa pautang na ito, ayon sa Data Privacy Act of 2012 (RA 10173).\n" +
+     "10. Para sa akin lang ang link ng passbook ko, at hindi ko ito ibabahagi.",
   I: "Ako si «PANGALAN», co-investor ng «CO».\n" +
      "1. Kinikilala ko na hanggang «PETSA», ang puhunan ko ay «PUHUNAN».\n" +
      "2. Ang kita ko ay «RATE_INV» kada buwan ng puhunan ko, ibinibigay kada sweldo (kalahati tuwing ika-15 at katapusan ng buwan).\n" +
@@ -161,12 +167,13 @@ const TPL = {
      "9. Para sa akin lang ang link ng passbook ko, at hindi ko ito ibabahagi.\n«KASAMA»",
   W: "Ako si «PANGALAN», taga-withdraw ng «CO».\n" +
      "1. Ang bayad sa akin ay «FEE_SWELDO» bawat withdraw ng SWELDO at «FEE_BONUS» bawat withdraw ng BONUS.\n" +
-     "2. Iingatan ko ang lahat ng ipinagkakatiwala sa akin para sa withdraw (card, PIN at pera). Hindi ko ito ibabahagi kaninuman, at ibibigay ko nang buo ang na-withdraw sa «CO» sa araw ding iyon.\n" +
-     "3. Makikita sa passbook ko ang bawat bayad, extra at singil, may petsa at oras.\n" +
-     "4. Ang bawat pagkilala sa passbook ko ay ituturing kong TINANGGAP kapag wala akong pirma o tutol sa loob ng «ARAW» araw mula nang maipadala.\n" +
-     "5. Naka-lock ang pirma ko at hindi na mababago o mabubura.\n" +
-     "6. Pumapayag ako na itala at gamitin ng «CO» ang personal kong datos para lamang sa gawaing ito, ayon sa Data Privacy Act of 2012 (RA 10173).\n" +
-     "7. Para sa akin lang ang link ng passbook ko, at hindi ko ito ibabahagi.",
+     "2. " + XW_LINE.W + "\n" +
+     "3. Iingatan ko ang lahat ng ipinagkakatiwala sa akin para sa withdraw (card, PIN at pera). Hindi ko ito ibabahagi kaninuman, at ibibigay ko nang buo ang na-withdraw sa «CO» sa araw ding iyon.\n" +
+     "4. Makikita sa passbook ko ang bawat bayad, extra at singil, may petsa at oras.\n" +
+     "5. Ang bawat pagkilala sa passbook ko ay ituturing kong TINANGGAP kapag wala akong pirma o tutol sa loob ng «ARAW» araw mula nang maipadala.\n" +
+     "6. Naka-lock ang pirma ko at hindi na mababago o mabubura.\n" +
+     "7. Pumapayag ako na itala at gamitin ng «CO» ang personal kong datos para lamang sa gawaing ito, ayon sa Data Privacy Act of 2012 (RA 10173).\n" +
+     "8. Para sa akin lang ang link ng passbook ko, at hindi ko ito ibabahagi.",
   PN: "Ako si «PANGALAN» («ID»), borrower ng «CO».\n" +
       "1. Natanggap ko noong «PETSA_UTANG» ang «HALAGA» bilang regular na utang mula sa «CO».\n" +
       "2. Nangangako akong babayaran ko sa «CO» ang «HALAGA», kasama ang dues na «RATE» nito kada sweldo («DUE_DAGDAG» kada sweldo), na kakaltasin sa sweldo ko tuwing ika-15 at katapusan ng buwan hanggang mabayaran ko ito nang buo.\n" +
@@ -182,7 +189,7 @@ const TPL = {
 const AUTO = { K: "Kasunduan (isang beses)", S: "Slip kada sweldo", P: "Payout ng investor", W: "Bayad sa taga-withdraw", R: "Promissory Note ng bagong utang", BN: "Promissory Note ng bonus advance", X: "Extra na ibinigay", SG: "Extra singil" };
 
 function fresh() {
-  return { v: 1, created: Date.now(), updated: 0, days: 7, tpl: Object.assign({}, TPL), auto: { K: 1, S: 1, P: 1, W: 1, R: 1, BN: 1, X: 1, SG: 1 },
+  return { v: 1, created: Date.now(), updated: 0, days: 7, tpl: Object.assign({}, TPL), tplXw: 1, auto: { K: 1, S: 1, P: 1, W: 1, R: 1, BN: 1, X: 1, SG: 1 },
     views: [], accounts: {}, items: {}, seen: {}, form: formsDefault(), co: {}, asof: "", period: "", excelAt: 0, letters: { tpl: {}, log: [], edit: {}, type: "REM" }, apps: {} };
 }
 
@@ -227,6 +234,7 @@ function lockView() {
       try { const x = await RT.open(AKEY, draft.box); ST = x; UNSAVED = true; MSG = "Itinuloy ang mga pagbabagong hindi pa na-upload sa GitHub."; } catch (_) {}
     }
     if (!ST) ST = fresh();
+    tplAddXw();
     ST.salt = salt; ST.verifier = ver;
     GH = null;
     const gk = RT.get("rt:admin:gh", null);
@@ -370,10 +378,24 @@ function histRow(x, kind) {
 
 /* ---------- items (pipirmahan) ---------- */
 function fill(tpl, m) { return tpl.replace(/\bkay «OWNER»/g, "sa «CO»").replace(/«OWNER»/g, "«CO»").replace(/«([A-Z_]+)»/g, (_, k) => (m[k] != null ? m[k] : "")).split("\n").map((s) => s.trim().replace(/\.\.(?!\.)/g, ".")).filter((s) => s && !/^\d+\.\s*$/.test(s)); }
+function tplNum(L) { let n = 0; return L.map((s) => (/^\s*\d+\.\s/.test(s) ? s.replace(/^\s*\d+\./, String(++n) + ".") : s)); } // R13:KAS numbers stay in order
+function tplDrop(t, key) { return t.includes(key) ? tplNum(t.split("\n").filter((s) => !s.includes(key))).join("\n") : t; } // an amount of 0 leaves the agreement
+function tplAddXw() { // once: the saved borrower and taga-withdraw templates get the clause; after that, her own edits stay
+  if (!ST || ST.tplXw) return; ST.tplXw = 1; ST.tpl = ST.tpl || {};
+  const add = (k, key, line, after) => {
+    const t = ST.tpl[k] || TPL[k]; if (t.includes(key)) return;
+    const L = t.split("\n"); let i = after ? L.findIndex((s) => after.test(s)) : -1;
+    i = i >= 0 ? i + 1 : L.findIndex((s) => /TINANGGAP/.test(s)); if (i < 0) i = L.length;
+    L.splice(i, 0, "0. " + line); ST.tpl[k] = tplNum(L).join("\n");
+  };
+  add("B", "«SINGIL_IBANG_BANK»", XW_LINE.B, /^\s*5\.\s.*sobra ng sweldo/i);
+  add("W", "«BAYAD_IBANG_BANK»", XW_LINE.W, /«FEE_SWELDO»|«FEE_BONUS»/);
+}
 function kasunduan(A, X) {
   const s = X.set, extras = viewersOf(A.key).filter((x) => !x.holder);
   const m = { PANGALAN: A.name, CO: s.co, OWNER: s.co, PETSA: RT.dLabel(s.asof), ARAW: String(ST.days), RATE: pct(s.rate), RATE_BUWAN: pct(s.rate * 2), SUR: P$(s.sur), BLOCK: P$(s.block), LATE: String(s.late), GRACE: String(s.grace) };
-  if (A.type === "B") Object.assign(m, { ID: A.id, PRINCIPAL: P$(A.principal), BONUS: P$(A.bonusPrincipal), KULANG: P$(A.unpaid), DUE: P$(A.duePerPay) });
+  const xw = xwNow();
+  if (A.type === "B") Object.assign(m, { ID: A.id, PRINCIPAL: P$(A.principal), BONUS: P$(A.bonusPrincipal), KULANG: P$(A.unpaid), DUE: P$(A.duePerPay), SINGIL_IBANG_BANK: P$(xw.b) });
   if (A.type === "I") {
     const parts = [];
     if (A.benefitMonthly) parts.push(P$(A.benefitMonthly) + " kada buwan" + (A.basis && A.basisRate ? " (" + pct(A.basisRate) + " ng " + P$(A.basis) + ")" : ""));
@@ -382,9 +404,12 @@ function kasunduan(A, X) {
       BAWAS: parts.length ? "Mula sa kita ko, ibinibigay ko sa " + s.co + " ang " + parts.join(" at ") + "." : "Walang bawas sa kita ko.",
       KASAMA: extras.length ? "May sariling link sa passbook na ito si " + extras.map((e) => e.name + " (" + e.role + ")").join(" at si ") + ", at pumipirma rin dito." : "" });
   }
-  if (A.type === "W") Object.assign(m, { FEE_SWELDO: P$(A.feeSal), FEE_BONUS: P$(A.feeBon) });
+  if (A.type === "W") Object.assign(m, { FEE_SWELDO: P$(A.feeSal), FEE_BONUS: P$(A.feeBon), BAYAD_IBANG_BANK: P$(xw.w) });
+  let t = ST.tpl[A.type];
+  if (A.type === "B" && !(xw.b > 0)) t = tplDrop(t, "«SINGIL_IBANG_BANK»");
+  if (A.type === "W" && !(xw.w > 0)) t = tplDrop(t, "«BAYAD_IBANG_BANK»");
   const role = A.type === "B" ? "BORROWER" : A.type === "I" ? "INVESTOR" : "TAGA-WITHDRAW";
-  return { title: "KASUNDUAN AT PAGKILALA NG " + role, lines: fill(ST.tpl[A.type], m) };
+  return { title: "KASUNDUAN AT PAGKILALA NG " + role, lines: fill(t, m) };
 }
 function want(X) { // every item the Excel says should exist now
   const out = [], s = X.set;
@@ -694,7 +719,7 @@ function main() {
     '<label for="dy">Ilang araw bago ituring na TINANGGAP</label><input type="number" id="dy" min="1" max="60" value="' + ST.days + '">' +
  '<label for="xwb">Singil sa borrower kapag ipapa-withdraw ang pondong galing sa ibang bank (₱)</label><input type="number" id="xwb" min="0" step="1" inputmode="numeric" value="' + xwNow().b + '">' +
  '<label for="xww">Bayad sa taga-withdraw para rito (₱)</label><input type="number" id="xww" min="0" step="1" inputmode="numeric" value="' + xwNow().w + '">' +
- '<p class="muted">Ang singil lang ang makikita ng borrower. Ang bayad lang ang makikita ng taga-withdraw.</p>' +
+ '<p class="muted">Ang singil lang ang makikita ng borrower, sa GABAY at sa kasunduan niya. Ang bayad lang ang makikita ng taga-withdraw, sa GABAY at sa kasunduan niya.</p>' +
     '<label>Kusang gagawin na pipirmahan</label>' + Object.entries(AUTO).map(([k, t]) => '<label style="font-weight:400"><input type="checkbox" data-auto="' + k + '"' + (ST.auto[k] ? " checked" : "") + "> " + E(t) + "</label>").join("") +
     ["B", "I", "W", "PN", "PNB"].map((k) => '<label for="tp' + k + '">' + ({ B: "Kasunduan ng borrower", I: "Kasunduan ng investor", W: "Kasunduan ng taga-withdraw", PN: "Promissory Note ng bagong utang", PNB: "Promissory Note ng bonus advance" })[k] + '</label><textarea id="tp' + k + '" rows="10">' + E(ST.tpl[k] || TPL[k]) + "</textarea>").join("") +
     '<p class="muted">Ang «MGA SALITANG ITO» ay kusang napapalitan ng datos. Para lang sa mga bagong pipirmahan ang pagbabago.</p>' +
