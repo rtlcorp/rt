@@ -131,7 +131,8 @@ const REPO = (() => { const o = location.hostname.split(".")[0], r = location.pa
 const GH_REPO = (() => { const o = location.hostname.split(".")[0], r = location.pathname.split("/").filter(Boolean)[0]; return location.hostname.endsWith("github.io") && r ? o + "/" + r : "rtlcorp/rt"; })();
 const GH_OWNER = GH_REPO.split("/")[0];
 const GH_NEW = "https://github.com/settings/personal-access-tokens/new?name=RT+Admin&description=Pag-save+ng+RT+Admin+sa+GitHub&target_name=" + GH_OWNER + "&expires_in=366&contents=write";
-const SITE_FILES = ["admin.html", "index.html", "core.js", "xlsx.mini.min.js", "manifest.json", "icon.png", "robots.txt", "README.md"];
+const SITE_FILES = ["admin.html", "index.html", "core.js", "xlsx.mini.min.js", "manifest.json", "icon.png", "robots.txt", "README.md",
+  "RT PASSBOOK DEMO BORROWER.mp4", "RT PASSBOOK DEMO INVESTOR.mp4", "RT PASSBOOK DEMO TAGA-WITHDRAW.mp4", "RT LOAN APPLICATION.mp4", "RT MYSTERY SCRATCH.mp4"]; // R10:VIDEO the borrower-side videos of RT VIDEOS IPAPADALA only; never the RT ADMIN videos
 let GH = null; // { token, at }: only on this phone, locked with the admin password
 let D = null, MASTER = null, AKEY = null, ST = null, LINKS = {}, MSG = "";
 let HERE = null; // R5:HERE a result shown right under what was tapped
