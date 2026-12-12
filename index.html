@@ -170,6 +170,14 @@ ol.how li{margin:8px 0}
 .how+.note{font-size:15px}
 img.keep{display:block;width:100%;margin-top:10px;border:1px solid var(--line);border-radius:8px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 @media print{body *{display:none!important}body:after{content:"Hindi puwedeng i-print ang passbook.";display:block;padding:40px;font:20px Arial}}
+.vids{margin:0 0 16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--cream)}
+.vids>p:first-child{margin:0;font-weight:700;color:var(--navy);font-size:18px}
+.vid{display:flex;gap:14px;align-items:center;width:100%;min-height:64px;margin:10px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:700 17px/1.3 Arial,sans-serif;text-align:left;cursor:pointer}
+.vid .pl{flex:0 0 46px;height:46px;border-radius:50%;background:var(--navy);display:grid;place-items:center}
+.vid .pl:before{content:"";margin-left:5px;border-style:solid;border-width:10px 0 10px 16px;border-color:transparent transparent transparent var(--goldl)}
+.vid small{display:block;font-weight:400;font-size:14px;color:var(--muted)}
+.vtt{margin:4px 0 10px;color:var(--navy)}
+.vp{display:block;width:100%;max-height:calc(var(--vh,84vh) - 170px);background:#000;border-radius:10px}
 </style>
 </head>
 <body>
@@ -221,6 +229,32 @@ document.addEventListener("toggle", (e) => {
 }, true);
 /* GABAY: the guide in each passbook, by role, in the order a person uses it */
 function payRef(A) { const s = String(A.period && A.period.start || ""); return "RT" + s.slice(2, 4) + s.slice(5, 7) + s.slice(8, 10) + "-0" + String(A.id || "").slice(-3); }
+/* R10:VIDEO the guide videos sit on the site itself (sample data only) and play in GABAY; each person sees the ones for them */
+const VIDS = [
+  { f: "RT PASSBOOK DEMO BORROWER.mp4", t: "Paano gamitin ang passbook mo", who: "B" },
+  { f: "RT LOAN APPLICATION.mp4", t: "Paano mag-apply ng loan", who: "B" },
+  { f: "RT MYSTERY SCRATCH.mp4", t: "Paano gamitin ang Mystery Scratch", who: "S" },
+  { f: "RT PASSBOOK DEMO INVESTOR.mp4", t: "Paano gamitin ang passbook mo", who: "I" },
+  { f: "RT PASSBOOK DEMO TAGA-WITHDRAW.mp4", t: "Paano gamitin ang passbook mo", who: "W" }
+];
+const vidsOf = (P) => VIDS.filter((v) => v.who === P.acct.type || (v.who === "S" && P.scratch && P.scratch.id));
+function vidsHtml(P) {
+  const L = vidsOf(P); if (!L.length) return "";
+  return '<div class="vids"><p>Panoorin ang gabay</p>' + L.map((v, i) => '<button class="vid" data-vid="' + i + '"><span class="pl" aria-hidden="true"></span><span>' + E(v.t) + "<small>Pindutin para panoorin.</small></span></button>").join("") +
+    '<p class="note">Gumagamit ng data: mga 2 hanggang 5 MB bawat video.</p></div>';
+}
+function openVid(i) {
+  const v = vidsOf(S.P)[i]; if (!v) return;
+  pane.innerHTML = '<div class="top"><span class="chip calm">Gabay</span><button class="close" data-close>Isara</button></div>' +
+    '<h3 class="vtt">' + E(v.t) + '</h3><video class="vp" controls playsinline preload="metadata" src="' + E(encodeURI(v.f)) + '"></video><p class="note" id="vsay"></p>';
+  document.documentElement.classList.add("payqr"); // nothing is drawn over the video either
+  sheet.hidden = false; pane.scrollTop = 0;
+  const el = pane.querySelector("video");
+  el.onerror = () => { $("#vsay").textContent = "Hindi mabuksan ang video. Tingnan kung may internet, tapos subukan ulit."; };
+  const pl = el.play(); if (pl && pl.catch) pl.catch(() => {});
+}
+document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-vid]"); if (b) openVid(+b.dataset.vid); });
+new MutationObserver(() => { if (sheet.hidden) pane.querySelectorAll("video").forEach((x) => x.pause()); }).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
 function gabay(P) {
   const A = P.acct, co = P.co.name, B = A.type === "B", I = A.type === "I";
   const coEnd = co + (/[.!?]$/.test(co) ? "" : "."); // the name already ends in a period: no second one at the end of a sentence
@@ -547,7 +581,7 @@ function render() {
     (x.sub ? "<small>" + E(x.sub) + "</small>" : "") + '</span><span class="a ' + (x.dir === "in" ? "in" : "out") + '">' + P$(x.amt) + "</span></li>").join("") + "</ul>"
     : '<div class="empty">Wala pang transaksyon.</div>') + "</section>";
 
-  h += '<section class="band gabay" id="gabay" data-nosave="1"' + tab("gabay") + '><h2>Gabay</h2>' + gabay(P) + "</section>";
+  h += '<section class="band gabay" id="gabay" data-nosave="1"' + tab("gabay") + '><h2>Gabay</h2>' + vidsHtml(P) + gabay(P) + "</section>";
   h += '<section class="band" id="save" data-nosave="1"' + tab("save") + '><h2>I-save</h2><div class="card"><p style="margin:0">Mase-save sa phone mo ang larawan ng passbook. Kasama ang ' +
     (A.type === "B" ? "slip, balanse, " : A.type === "I" ? "slip, puhunan, " : "slip, ") + 'pipirmahan at kasaysayan. May pangalan at petsa ang kopya.</p><button class="btn pri" id="savepb">I-SAVE ANG PASSBOOK (JPEG)</button><div class="note" id="savesay"></div></div></section>';
   h += '<div class="foot">' + (A.type === "B" && P.co.pay ? "Pambayad: " + E(P.co.pay) + "<br>" : "") +
