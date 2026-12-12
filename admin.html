@@ -57,6 +57,7 @@ a.btn{text-decoration:none}
 .c-SIGNED{background:#E3F4E6;color:var(--green)}.c-DEEMED{background:#F6EFDF;color:var(--gold2)}.c-PENDING{background:#FDE8E6;color:var(--red)}.c-CONCERN{background:#FFF0D9;color:var(--amber)}.c-VOID{background:#EEE;color:#666}
 .person{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:12px 0;border-top:1px dashed var(--line)}
 .person .nm{font-weight:700}
+.person.own{border:2px solid var(--gold,#B8873F);border-radius:14px;padding:12px;margin:6px 0 10px}
 .row{display:flex;flex-wrap:wrap;gap:0} .slg{font:700 13px Arial;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:16px 0 2px} .slr{border-top:1px dashed var(--line);padding:10px 0 4px} .sln{display:flex;flex-direction:column;gap:2px;font-size:17px} .slb{display:flex;flex-wrap:wrap}.slb .btn{flex:1 1 150px}
 .alertc{background:#FFF8EC;border:2px solid var(--amber);border-radius:10px;padding:14px;margin:10px 0}
 .itm{padding:10px 0;border-top:1px dashed var(--line)}
@@ -289,8 +290,54 @@ const num = (x) => (typeof x === "number" ? x : 0);
 const pct = (r) => (Math.round(r * 1000) / 10) + "%";
 const short = (d) => { const [y, m, dd] = d.split("-").map(Number); return RT.MON[m - 1] + " " + dd; };
 
+/* R14:OWN her own passbook: what she gets each payday and whose money is where, as the Excel computed it in INCOME and OWNERSHIP */
+function ownRead(wb, accts) {
+  const cv = (w, r, c) => { if (!w || c < 0) return null; const x = w[XLSX.utils.encode_cell({ r, c })]; return x ? x.v : null; };
+  const up = (x) => String(x == null ? "" : x).trim().toUpperCase();
+  const at = (col, p) => { const k = Object.keys(col).find((t) => t.startsWith(p)); return k ? col[k] : -1; };
+  const own = { name: "", cur: null, inc: null, hist: [], funds: {}, inv: [], exp: null }, O = wb.Sheets.OWNERSHIP, I = wb.Sheets.INCOME;
+  if (O) {
+    let hdr = -1, col = {};
+    const LAB = [["CASH ON HAND NOW", "cash"], ["REGULAR LOAN PRINCIPAL", "regular"], ["BONUS ADVANCE PRINCIPAL", "bonus"], ["UNPAID ARREARS", "unpaid"], ["LOANS OUTSTANDING", "loans"],
+      ["EXPECTED DUES PER PAYDAY", "dues"], ["TOTAL BUSINESS FUNDS", "total"], ["LESS: CO-INVESTOR CAPITAL", "coCap"]];
+    for (let r = 0; r < 58; r++) {
+      const b = up(cv(O, r, 1));
+      if (b === "NAME" && up(cv(O, r, 2)) === "STATUS") { hdr = r; for (let c = 1; c < 30; c++) { const t = up(cv(O, r, c)); if (t) col[t] = c; } continue; }
+      if (up(cv(O, r, 2)) === "MAJOR OWNER") { own.name = String(cv(O, r, 1) || "").trim(); own.funds.mine = num(cv(O, r, 3)); own.funds.share = num(cv(O, r, at(col, "SHARE"))); continue; }
+      if (hdr >= 0 && b.startsWith("TOTAL CO-INVESTORS")) { own.funds.payouts = num(cv(O, r, at(col, "PAYOUTS"))); hdr = -2; continue; }
+      if (hdr >= 0 && r > hdr && b) { own.inv.push({ name: String(cv(O, r, 1)).trim(), status: String(cv(O, r, at(col, "STATUS")) || ""), capital: num(cv(O, r, at(col, "CAPITAL NOW"))), share: num(cv(O, r, at(col, "SHARE"))),
+        payout: num(cv(O, r, at(col, "PAYOUTS"))), benefit: num(cv(O, r, at(col, "MONTHLY BENEFIT"))), allow: num(cv(O, r, at(col, "MONTHLY ALLOWANCE"))) }); continue; }
+      const L = LAB.find(([k]) => b.startsWith(k)); if (L) own.funds[L[1]] = num(cv(O, r, 3));
+    }
+  }
+  if (I) {
+    let hdr = -1, col = {};
+    for (let r = 0; r < 30 && hdr < 0; r++) if (up(cv(I, r, 1)) === "PERIOD") { hdr = r; for (let c = 1; c < 30; c++) { const t = up(cv(I, r, c)); if (t) col[t] = c; } }
+    if (hdr >= 0) {
+      const C = { dues: at(col, "DUES"), bint: at(col, "BONUS INTEREST"), arr: at(col, "ARREARS"), fees: at(col, "FEES"), inc: at(col, "TOTAL INCOME"), add: at(col, "ADDITIONAL PAYOUTS"),
+        agent: at(col, "WITHDRAWAL AGENT"), pay: col["PAYOUTS"] == null ? -1 : col["PAYOUTS"], exp: at(col, "EXPENSES"), out: at(col, "TOTAL OUTFLOW"), net: at(col, "NET INCOME") };
+      for (let r = hdr + 1; r < hdr + 400; r++) {
+        const t = String(cv(I, r, 1) == null ? "" : cv(I, r, 1)).trim(); if (!t) continue;
+        const x = Object.fromEntries(Object.entries(C).map(([k, c]) => [k, num(cv(I, r, c))]));
+        if (up(t) === "TO DATE") own.inc = x; else own.hist.push(Object.assign({ label: t }, x));
+      }
+      own.cur = own.hist[0] || null; // the latest payroll period is on top
+    }
+  }
+  if (own.funds.dues != null) {
+    const all = Object.values(accts), less = all.filter((A) => A.type === "B").reduce((s, A) => s + num(A.period && A.period.less), 0);
+    const agent = all.filter((A) => A.type === "W" && listed(A)).reduce((s, A) => s + num(A.feeSal), 0), payouts = num(own.funds.payouts);
+    own.exp = { dues: own.funds.dues, less, payouts, agent, net: own.funds.dues - less - payouts - agent };
+  }
+  return O || I ? own : null;
+}
+function ownCard() {
+  return '<div class="person own"><div><div class="nm">Passbook ko</div><div class="muted">' + (!ST.own ? "Basahin muna ang Excel sa UPDATE ▸ 1 · Excel, tapos I-SAVE SA GITHUB."
+    : ST.ownLink ? "Kita mo kada sweldo at ang pondo. Ikaw lang ang may link na ito. Huwag itong ibigay kaninuman." : "Lalabas ang link pagkatapos ng I-SAVE SA GITHUB.") + "</div></div>" +
+    (ST.own && ST.ownLink ? '<div class="row"><a class="btn lite" href="' + E(BASE + "#" + ST.ownLink) + '" target="_blank" rel="noopener">Buksan</a><button class="btn lite" data-ownlink="1">Link</button></div>' : "") + "</div>";
+}
 function readExcel(buf) {
-  const wb = XLSX.read(buf, { type: "array", sheets: ["SETTINGS", "BORROWERS", "BONUSES", "LEDGER", "OWNERSHIP", "GRAPHDATA", "PASSBOOK"], cellFormula: false, cellHTML: false, cellText: false, cellStyles: false });
+  const wb = XLSX.read(buf, { type: "array", sheets: ["SETTINGS", "BORROWERS", "BONUSES", "LEDGER", "OWNERSHIP", "GRAPHDATA", "PASSBOOK", "INCOME"], cellFormula: false, cellHTML: false, cellText: false, cellStyles: false });
   const sh = (n) => { const w = wb.Sheets[n]; if (!w) throw new Error("Walang sheet na " + n + ". Ang RT LENDING SYSTEM Excel ba ito?"); return w; };
   const S = sh("SETTINGS"), B = sh("BORROWERS"), N = sh("BONUSES"), L = sh("LEDGER"), O = sh("OWNERSHIP"), G = sh("GRAPHDATA"), PB = sh("PASSBOOK");
   const v = (w, a) => (w[a] ? w[a].v : null);
@@ -363,7 +410,7 @@ function readExcel(buf) {
     const kas = r >= 128;
     views.push({ vkey: kas ? akey + "|" + name : akey, name, akey, role: roleTL(v(PB, "H" + r)) || (kas ? "Kasama" : ""), key, ok: /^[A-Za-z0-9_-]{20,40}$/.test(key), holder: !kas });
   }
-  return { set, accts, led, bon, views };
+  return { set, accts, led, bon, views, own: ownRead(wb, accts) };
 }
 function histRow(x, kind) {
   let text = TL[x.type], sub = "", amt = x.amt;
@@ -558,6 +605,12 @@ async function build() {
     let slip; if (A.type === "B") { if (!SLIPS[A.key]) { const old = await slipKept(l); if (old) SLIPS[A.key] = old; } slip = SLIPS[A.key]; } // R9:SLIP
     people[l.pid] = await RT.seal(await RT.aesKey(l.link), { v: 1, viewer: { name: l.name, role: l.role }, acct: A, items, co: Object.assign({}, ST.co, qk && A.type === "B" ? { qk } : {}, xwCo(A.type)), asof: ST.asof, period: ST.period, days: ST.days, updated: now, scratch, slip });
   }
+  if (ST.own) { // R14:OWN her own passbook, locked with a link only she has; it holds nothing of anyone else's passbook
+    if (!ST.ownLink) ST.ownLink = RT.b64u(crypto.getRandomValues(new Uint8Array(16)));
+    const nm = ST.own.name || "Major Owner";
+    people[await RT.pidOf(ST.ownLink)] = await RT.seal(await RT.aesKey(ST.ownLink), { v: 1, viewer: { name: nm, role: "Major Owner" }, acct: { type: "O", key: "O", name: nm }, own: ST.own, items: [],
+      co: { name: (ST.co && ST.co.name) || "RT LENDING CORP.", tagline: (ST.co && ST.co.tagline) || "" }, asof: ST.asof, period: ST.period, days: ST.days, updated: now });
+  }
   const out = { v: 1, updated: now, salt: ST.salt, verifier: ST.verifier, days: ST.days, form: ST.form,
     apply: { co: (ST.co && ST.co.name) || "RT LENDING CORP.", tagline: (ST.co && ST.co.tagline) || "", rate: ST.rate || 0.025 }, admin: await RT.seal(AKEY, Object.assign({}, ST, { dirty: 0 })), people };
   if (qk) out.qr = await RT.seal(await RT.aesKey("qr|" + qk), { png: ST.payQr || "", imgs: ST.slipImgs || {} });
@@ -704,7 +757,7 @@ function main() {
   h += '<section class="k k-ask" id="s-ask"><h2>May tanong o tutol (' + open.length + ')</h2><p id="cnm" class="muted"></p>' + (open.length ? open.map((o) =>
     '<div class="alertc"><b>' + E(o.c.by) + "</b> · " + E(RT.stamp(o.c.at)) + "<br>" + E(o.it.title) + "<p>" + E(o.c.msg) + '</p><label>Sagot mo (makikita niya)</label><textarea data-reply="' + E(o.it.id) + "|" + o.i + '"></textarea>' +
     '<button class="btn pri" data-solve="' + E(o.it.id) + "|" + o.i + '">NAAYOS NA</button><p class="muted">Pagka-ayos, magsisimula ulit ang ' + ST.days + " araw kung wala pang pirma.</p></div>").join("") : '<p class="muted">Walang bukas na tanong o tutol.</p>') + "</section>";
-  h += '<section class="k k-pb" id="s-pb"><h2>Mga passbook at link</h2>' + (accts.length ? accts.filter(listed).sort((a, b) => a.type.localeCompare(b.type) || (a.id || a.name).localeCompare(b.id || b.name)).map((A) => {
+  h += '<section class="k k-pb" id="s-pb"><h2>Mga passbook at link</h2>' + ownCard() + (accts.length ? accts.filter(listed).sort((a, b) => a.type.localeCompare(b.type) || (a.id || a.name).localeCompare(b.id || b.name)).map((A) => {
     const c = counts(A.key);
     return viewersOf(A.key).map((v) => '<div class="person"><div><div class="nm">' + E(v.name) + '</div><div class="muted">' + E(v.role) + (A.type === "B" ? " · " + E(A.id) : "") + "</div>" +
       (v.holder ? '<span class="chip c-PENDING">' + c.PENDING + ' pipirmahan</span><span class="chip c-SIGNED">' + c.SIGNED + ' pirmado</span><span class="chip c-DEEMED">' + c.DEEMED + ' tinanggap</span>' + (c.CONCERN ? '<span class="chip c-CONCERN">' + c.CONCERN + " may tutol</span>" : "") : "") +
@@ -2247,7 +2300,7 @@ function bind() {
       if (qr) ST.payQr = qr; else delete ST.payQr; // R8:QR no QR on the slip of this Excel, no QR in the passbooks
       Object.keys(ST.accounts).forEach((k) => { if (!X.accts[k]) X.accts[k] = Object.assign({}, ST.accounts[k], { status: "WALA NA SA EXCEL" }); });
       ST.views = X.views;
-      ST.accounts = X.accts; ST.co = { name: X.set.co, tagline: X.set.tagline, pay: X.set.pay }; ST.asof = X.set.asof; ST.start = X.set.start; ST.period = X.set.activeLbl; ST.excelAt = Date.now(); ST.rate = X.set.rate;
+      ST.accounts = X.accts; ST.own = X.own || null; ST.co = { name: X.set.co, tagline: X.set.tagline, pay: X.set.pay }; ST.asof = X.set.asof; ST.start = X.set.start; ST.period = X.set.activeLbl; ST.excelAt = Date.now(); ST.rate = X.set.rate;
       await refreshLinks();
       $("#xlm").textContent = "Ginagawa ang mga slip para sa passbook…";
       let sl = { n: 0, bad: [] }; try { sl = await slipsMake(); } catch (_) {} // R9:SLIP after the accounts of this Excel are in
@@ -2289,6 +2342,7 @@ function bind() {
     if (!Object.keys(it.sigs || {}).length) it.restart = Date.now();
     await draft(); here("#cnm", '<span class="ok">Naayos na ang tanong ni ' + E(c.by) + ".</span> " + E(saveHint())); main();
   }));
+  document.querySelectorAll("[data-ownlink]").forEach((b) => (b.onclick = async () => { const u = BASE + "#" + ST.ownLink, r = await shareOrCopy(u); b.textContent = r === "shared" ? "Naibahagi ✓" : r === "copied" ? "Nakopya ✓" : r === "cancel" ? "Link" : u; }));
   document.querySelectorAll("[data-link]").forEach((b) => (b.onclick = async () => { const l = LINKS[b.dataset.link], u = BASE + "#" + l.link, r = await shareOrCopy(u); b.textContent = r === "shared" ? "Naibahagi ✓" : r === "copied" ? "Nakopya ✓" : r === "cancel" ? "Link" : u; }));
   document.querySelectorAll("[data-msg]").forEach((b) => (b.onclick = async () => {
     const l = LINKS[b.dataset.msg];

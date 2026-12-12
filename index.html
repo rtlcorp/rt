@@ -238,6 +238,43 @@ const VIDS = [
   { f: "RT PASSBOOK DEMO TAGA-WITHDRAW.mp4", t: "Paano gamitin ang passbook mo", who: "W" }
 ];
 const vidsOf = (P) => VIDS.filter((v) => v.who === P.acct.type || (v.who === "S" && P.scratch && P.scratch.id));
+/* R14:OWN the owner's passbook: her income each payday and whose money is where */
+const roleOf = (A) => (A.type === "B" ? A.id + (A.school ? " · " + A.school : "") : A.type === "I" ? "Co-investor" : A.type === "O" ? "Major Owner" : "Taga-withdraw");
+const pct1 = (r) => Math.round((r || 0) * 1000) / 10 + "%";
+function ownHtml(P, tab) {
+  const o = P.own || {}, c = o.cur, x = o.exp, f = o.funds || {}, t = o.inc;
+  let h = '<section class="band" id="kita"' + tab("kita") + "><h2>Kita ko · " + E(c ? c.label : P.period) + '</h2><div class="card">' +
+    '<div class="bigl">Kita mo ngayong sweldo</div><div class="big">' + P$(c ? c.net : 0) + "</div>" +
+    (c ? rows([["Dues", P$(c.dues)], c.bint ? ["Bonus interest", P$(c.bint)] : null, c.arr ? ["ARREARS, surcharge at singil", P$(c.arr)] : null, c.fees ? ["Iba pang kita", P$(c.fees)] : null,
+      ["Kabuuang pumasok", P$(c.inc), 1], c.pay ? ["Bayad sa mga investor", "− " + P$(c.pay)] : null, c.agent ? ["Taga-withdraw", "− " + P$(c.agent)] : null,
+      c.add ? ["Dagdag na payout", "− " + P$(c.add)] : null, c.exp ? ["Gastos", "− " + P$(c.exp)] : null, ["Kita mo", P$(c.net), 1]]) : '<div class="empty">Wala pang INCOME sa Excel.</div>') + "</div></section>";
+  if (x) h += '<section class="band" style="padding-top:0"' + tab("kita") + '><h2>Kada sweldo, kung buo ang bayad</h2><div class="card">' +
+    '<div class="bigl">Kita mo kada sweldo</div><div class="big">' + P$(x.net) + "</div>" +
+    rows([["Dues ng mga borrower", P$(x.dues)], x.less ? ["December LESS", "− " + P$(x.less), 2] : null, ["Bayad sa mga investor", "− " + P$(x.payouts)],
+      x.agent ? ["Taga-withdraw (SWELDO)", "− " + P$(x.agent)] : null, ["Kita mo", P$(x.net), 1]]) +
+    '<div class="note">Kapag buo ang bayad ng lahat ng borrower. Dagdag pa rito ang bonus interest, surcharge at iba pang singil kapag pumasok.</div></div></section>';
+  const hs = (o.hist || []).filter((r) => r.inc || r.out || r.net).slice(0, 12);
+  if (hs.length) h += '<section class="band" style="padding-top:0"' + tab("kita") + '><h2>Bawat sweldo</h2><div class="card">' +
+    bars(hs.map((r) => ({ label: r.label.replace(/, \d{4}$/, ""), a: r.inc, b: r.net })), "Pumasok", "Kita mo") +
+    rows([...hs.map((r) => [r.label, P$(r.net)]), t ? ["Kabuuang kita hanggang ngayon", P$(t.net), 1] : null]) + "</div></section>";
+  h += '<section class="band" id="pondo"' + tab("pondo") + '><h2>Pondo</h2><div class="card">' +
+    '<div class="bigl">Sa iyo</div><div class="big">' + P$(f.mine || 0) + "</div>" +
+    (f.share ? '<div style="margin-top:8px"><span class="chip ok">' + E(pct1(f.share)) + " ng pondo</span></div>" : "") +
+    rows([["Cash ngayon", P$(f.cash || 0)], ["Regular na utang ng mga borrower", P$(f.regular || 0)], f.bonus ? ["Bonus advance", P$(f.bonus)] : null, ["Kabuuang pondo", P$(f.total || 0), 1],
+      ["Puhunan ng mga investor", "− " + P$(f.coCap || 0)], ["Sa iyo", P$(f.mine || 0), 1], f.unpaid ? ["Dues at ARREARS na hindi pa bayad (wala pa sa pondo)", P$(f.unpaid)] : null]) + "</div></section>";
+  if ((o.inv || []).length) h += '<section class="band" style="padding-top:0"' + tab("pondo") + "><h2>Mga investor</h2>" + o.inv.map((v) => '<div class="card">' +
+    rows([[v.name + (v.status && v.status !== "ACTIVE" ? " · " + v.status : ""), P$(v.capital), 1], ["Bahagi sa pondo", pct1(v.share)], ["Payout kada sweldo", P$(v.payout)],
+      v.benefit ? ["Benefit sa iyo kada buwan", P$(v.benefit)] : null, v.allow ? ["Allowance sa iyo kada buwan", P$(v.allow)] : null]) + "</div>").join("") + "</section>";
+  return h;
+}
+function ownGabay() {
+  const ul = (t, a) => "<details><summary>" + E(t) + "</summary><ul>" + a.map((l) => "<li>" + E(l) + "</li>").join("") + "</ul></details>";
+  return ul("Saan galing ang mga numero", ["Galing ang lahat sa Excel: sa INCOME at sa OWNERSHIP.", "Nagbabago ito tuwing UPDATE at I-SAVE SA GITHUB sa RT Admin."]) +
+    ul("KITA KO", ["Kita mo ngayong sweldo: ang pumasok na dues, bonus interest at singil, bawas ang bayad sa mga investor, sa taga-withdraw at ang gastos.",
+      "Kada sweldo, kung buo ang bayad: ang kita mo kapag nagbayad nang buo ang lahat ng borrower.", "Bawat sweldo: ang kita mo sa bawat payroll period. Nasa itaas ang pinakabago."]) +
+    ul("PONDO", ["Sa iyo: ang lahat ng pondo maliban sa puhunan ng mga investor.", "Kabuuang pondo: ang cash ngayon at ang utang ng mga borrower.", "Mga investor: puhunan, bahagi sa pondo at payout kada sweldo ng bawat isa."]) +
+    ul("Ang link", ["Ikaw lang ang may link na ito. Nasa RT Admin ▸ PASSBOOK ▸ Passbook ko.", "Huwag itong ibigay kaninuman."]);
+}
 function vidsHtml(P) {
   const L = vidsOf(P); if (!L.length) return "";
   return '<div class="vids"><p>Panoorin ang gabay</p>' + L.map((v, i) => '<button class="vid" data-vid="' + i + '"><span class="pl" aria-hidden="true"></span><span>' + E(v.t) + "<small>Pindutin para panoorin.</small></span></button>").join("") +
@@ -256,6 +293,7 @@ function openVid(i) {
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-vid]"); if (b) openVid(+b.dataset.vid); });
 new MutationObserver(() => { if (sheet.hidden) pane.querySelectorAll("video").forEach((x) => x.pause()); }).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
 function gabay(P) {
+  if (P.acct.type === "O") return ownGabay();
   const A = P.acct, co = P.co.name, B = A.type === "B", I = A.type === "I";
   const coEnd = co + (/[.!?]$/.test(co) ? "" : "."); // the name already ends in a period: no second one at the end of a sentence
   const slip = B ? "SLIP NG SWELDO" : I ? "SLIP NG PAYOUT" : "SLIP NG BAYAD";
@@ -446,7 +484,7 @@ async function savePassbook() {
   const P = S.P, A = P.acct, me = P.viewer.name, say = $("#savesay");
   say.textContent = "Ginagawa ang kopya…";
   const blob = await RT.copyJpeg({ head: "PASSBOOK", co: P.co.name, tagline: P.co.tagline, title: "Hanggang " + RT.dLabel(P.asof), holder: A.name,
-    role: A.type === "B" ? A.id + (A.school ? " · " + A.school : "") : A.type === "I" ? "Co-investor" : "Taga-withdraw",
+    role: roleOf(A),
     lines: pbLines(), sigs: [], status: { code: "", text: "" }, code: S.pid.slice(0, 8), id: "Na-update " + RT.stamp(P.updated), mark: markFor(me) });
   keepJpeg(blob, "RT PASSBOOK " + A.name.replace(/[^A-Z0-9 ]/gi, "") + " " + RT.ymd(Date.now()) + ".jpg", say, $("#savepb"));
 }
@@ -519,7 +557,7 @@ function render() {
   const payBtn = P.co.qr ? '<button class="btn pri" data-pay="1">MAGBAYAD GAMIT ANG QR</button>' : "";
   let h = '<div class="cover"><div class="co">' + E(P.co.name) + '</div><div class="tag">' + E(P.co.tagline) + "</div>" +
     '<div class="pb">Passbook</div><div class="who">' + E(A.name) + "</div>" +
-    '<div class="sub">' + E(A.type === "B" ? A.id + (A.school ? " · " + A.school : "") : A.type === "I" ? "Co-investor" : "Taga-withdraw") +
+    '<div class="sub">' + E(roleOf(A)) +
     (me !== A.name ? " · binubuksan ni " + E(me) : "") + "</div>" +
     '<div class="asof">Hanggang ' + E(RT.dLabel(P.asof)) + "</div>" +
     (A.status && A.status !== "ACTIVE" ? '<div class="asof" style="margin-left:8px">' + E(A.status) + "</div>" : "") + "</div>";
@@ -529,9 +567,10 @@ function render() {
     (xs.locked ? (RT.prizeWin(xs.c.amt) ? "Premyo mo: " + RT.prizeText(xs.c.amt) : "Salamat sa pagsali!") : "Kaskasin mo na!") + "</small></span>›</button></div>";
 
   const menu = A.type === "B" ? [["slip", "SLIP NG SWELDO"], ["balanse", "BALANSE"], ["sign", "PIPIRMAHAN"], ["hist", "KASAYSAYAN"], ["gabay", "GABAY"], ["save", "I-SAVE"]]
+    : A.type === "O" ? [["kita", "KITA KO"], ["pondo", "PONDO"], ["gabay", "GABAY"], ["save", "I-SAVE"]]
     : A.type === "I" ? [["slip", "SLIP NG PAYOUT"], ["puhunan", "PUHUNAN"], ["sign", "PIPIRMAHAN"], ["hist", "KASAYSAYAN"], ["gabay", "GABAY"], ["save", "I-SAVE"]]
     : [["slip", "SLIP NG BAYAD"], ["sign", "PIPIRMAHAN"], ["hist", "KASAYSAYAN"], ["gabay", "GABAY"], ["save", "I-SAVE"]];
-  if (!menu.some((m) => m[0] === TAB)) TAB = "slip";
+  if (!menu.some((m) => m[0] === TAB)) TAB = menu[0][0];
   h += '<div id="tabtop"></div><nav class="menu" id="menu">' + menu.map((m) => '<button data-go="' + m[0] + '"' + (m[0] === TAB ? ' class="on" aria-current="page"' : "") + ">" + m[1] +
     (m[0] === "sign" && todo.length ? '<span class="n">' + todo.length + "</span>" : "") + "</button>").join("") + '</nav><div class="tabs">';
   const tab = (t) => ' data-tab="' + t + '"' + (t === TAB ? "" : " hidden");
@@ -553,6 +592,8 @@ function render() {
             ...A.bonuses.map((b) => [b.type + " · bayad ang dues hanggang " + RT.dLabel(b.paidThru), P$(b.left)]),
             A.unpaid > 0.004 ? ["Dues na hindi pa nakakaltas (kasama ang surcharge kung mayroon)", P$(A.unpaid)] : null, ["Kabuuang utang", P$(A.total), 1]]) + payBtn + "</div></section>";
     if (A.graph.length) h += '<section class="band" style="padding-top:0"' + tab("balanse") + '><h2>Huling ' + A.graph.length + " sweldo</h2><div class=\"card\">" + bars(A.graph.map((g) => ({ label: g.label, a: g.dapat, b: g.nakaltas })), "Dapat ikaltas", "Nakaltas") + "</div></section>";
+  } else if (A.type === "O") {
+    h += ownHtml(P, tab);
   } else if (A.type === "I") {
     const k = A.perPay;
     h += '<section class="band" id="slip"' + tab("slip") + '><h2>Slip ng payout · ' + E(P.period) + "</h2><div class=\"card\">" +
@@ -573,6 +614,7 @@ function render() {
             m.extra ? ["Extra", P$(m.extra)] : null, m.singil ? ["Singil", "− " + P$(m.singil)] : null, ["Kabuuan", P$(m.net), 1]]) + "</div></section>";
   }
 
+  if (A.type !== "O") {
   sts.sort((a, b) => (a.st.code === "PENDING" ? 0 : a.st.code === "CONCERN" ? 1 : 2) - (b.st.code === "PENDING" ? 0 : b.st.code === "CONCERN" ? 1 : 2) || b.it.sent - a.it.sent);
   h += '<section class="band" id="sign"' + tab("sign") + '><h2>Pipirmahan</h2>' + (sts.length ? sts.map((x) =>
     '<button class="item" data-item="' + E(x.it.id) + '"><div class="t">' + E(x.it.title) + "</div>" + stamp(x.st) +
@@ -582,10 +624,11 @@ function render() {
     '<li><span class="d">' + E(RT.dLabel(x.date).replace(/, \d{4}$/, "")) + "<br>" + E(x.date.slice(0, 4)) + '</span><span class="x">' + E(x.text) +
     (x.sub ? "<small>" + E(x.sub) + "</small>" : "") + '</span><span class="a ' + (x.dir === "in" ? "in" : "out") + '">' + P$(x.amt) + "</span></li>").join("") + "</ul>"
     : '<div class="empty">Wala pang transaksyon.</div>') + "</section>";
+  }
 
   h += '<section class="band gabay" id="gabay" data-nosave="1"' + tab("gabay") + '><h2>Gabay</h2>' + vidsHtml(P) + gabay(P) + "</section>";
   h += '<section class="band" id="save" data-nosave="1"' + tab("save") + '><h2>I-save</h2><div class="card"><p style="margin:0">Mase-save sa phone mo ang larawan ng passbook. Kasama ang ' +
-    (A.type === "B" ? "slip, balanse, " : A.type === "I" ? "slip, puhunan, " : "slip, ") + 'pipirmahan at kasaysayan. May pangalan at petsa ang kopya.</p><button class="btn pri" id="savepb">I-SAVE ANG PASSBOOK (JPEG)</button><div class="note" id="savesay"></div></div></section>';
+    (A.type === "O" ? "kita at pondo" : (A.type === "B" ? "slip, balanse, " : A.type === "I" ? "slip, puhunan, " : "slip, ") + "pipirmahan at kasaysayan") + '. May pangalan at petsa ang kopya.</p><button class="btn pri" id="savepb">I-SAVE ANG PASSBOOK (JPEG)</button><div class="note" id="savesay"></div></div></section>';
   h += '<div class="foot">' + (A.type === "B" && P.co.pay ? "Pambayad: " + E(P.co.pay) + "<br>" : "") +
     "Para sa iyo lang ang passbook na ito. Huwag ibahagi ang link.<br>Na-update: " + E(RT.stamp(P.updated)) + "<br>Prepared by: " + E(P.co.name) + "</div></div>";
   shell(h);
