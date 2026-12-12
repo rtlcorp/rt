@@ -514,7 +514,7 @@ async function applyResponses(text) {
 async function build() {
   const people = {}, now = Date.now();
   ST.updated = now;
-  const qk = ST.payQr ? RT.b64u(crypto.getRandomValues(new Uint8Array(16))) : ""; // R8:QR the pay QR is locked once; only a borrower's passbook carries its key
+  const qk = ST.payQr || ST.slipImgs ? RT.b64u(crypto.getRandomValues(new Uint8Array(16))) : ""; // R8:QR the pay QR and the pictures of the slip are locked once; only a borrower's passbook carries the key
   for (const l of Object.values(LINKS)) {
     const A = ST.accounts[l.akey]; if (!A || !listed(A)) continue;
     const items = Object.values(ST.items).filter((it) => it.acct === A.key && !it.void).map((it) => ({ id: it.id, kind: it.kind, title: it.title, lines: it.lines, holder: it.holder,
@@ -522,11 +522,12 @@ async function build() {
       concerns: (it.concerns || []).map((c) => ({ at: c.at, by: c.by, msg: c.msg, resolved: c.resolved, reply: c.reply, replyAt: c.replyAt })) }));
     const X = ST.scratch, xc = X && X.id && X.cards && l.holder ? X.cards[A.key] : null;
     const scratch = xc && !X.off ? { id: "X|" + X.id, no: xc.no, amt: xc.amt, from: X.from, to: X.to, done: xc.done ? { at: xc.done.at } : null } : undefined;
-    people[l.pid] = await RT.seal(await RT.aesKey(l.link), { v: 1, viewer: { name: l.name, role: l.role }, acct: A, items, co: qk && A.type === "B" ? Object.assign({}, ST.co, { qk }) : ST.co, asof: ST.asof, period: ST.period, days: ST.days, updated: now, scratch });
+    let slip; if (A.type === "B") { if (!SLIPS[A.key]) { const old = await slipKept(l); if (old) SLIPS[A.key] = old; } slip = SLIPS[A.key]; } // R9:SLIP
+    people[l.pid] = await RT.seal(await RT.aesKey(l.link), { v: 1, viewer: { name: l.name, role: l.role }, acct: A, items, co: qk && A.type === "B" ? Object.assign({}, ST.co, { qk }) : ST.co, asof: ST.asof, period: ST.period, days: ST.days, updated: now, scratch, slip });
   }
   const out = { v: 1, updated: now, salt: ST.salt, verifier: ST.verifier, days: ST.days, form: ST.form,
     apply: { co: (ST.co && ST.co.name) || "RT LENDING CORP.", tagline: (ST.co && ST.co.tagline) || "", rate: ST.rate || 0.025 }, admin: await RT.seal(AKEY, Object.assign({}, ST, { dirty: 0 })), people };
-  if (qk) out.qr = await RT.seal(await RT.aesKey("qr|" + qk), { png: ST.payQr });
+  if (qk) out.qr = await RT.seal(await RT.aesKey("qr|" + qk), { png: ST.payQr || "", imgs: ST.slipImgs || {} });
   return JSON.stringify(out);
 }
 
@@ -1361,7 +1362,8 @@ function footerParts(s) {
   }
   return out;
 }
-async function slipPages(sheetName) {
+async function slipPages(sheetName, opt) {
+  opt = opt || {};
   const sh = await sheetOpen(sheetName);
   if (!sh) throw new Error("Wala sa Excel ang " + sheetName + ".");
   const A = printArea(sh), B = SX.book;
@@ -1382,8 +1384,9 @@ async function slipPages(sheetName) {
     const ft = footerParts(sh.footer || ""), fh = ft.L || ft.C || ft.R ? 26 : 0, M = 18;
     const k = Math.min(3, Math.max(2, 1250 / (W + 2 * M)));
     const cv = document.createElement("canvas");
-    cv.width = Math.round((W + 2 * M) * k); cv.height = Math.round((H + 2 * M + fh) * k);
-    const ctx = cv.getContext("2d");
+    const pw = Math.round((W + 2 * M) * k), ph = Math.round((H + 2 * M + fh) * k), ops = [];
+    cv.width = opt.rec ? 1 : pw; cv.height = opt.rec ? 1 : ph; // R9:SLIP a recording needs no pixels, only what is drawn
+    const ctx = opt.rec ? recCtx(cv.getContext("2d"), ops, B) : cv.getContext("2d");
     ctx.scale(k, k); ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, W + 2 * M, H + 2 * M + fh);
     ctx.translate(M, M);
     // merged areas on this page
@@ -1427,7 +1430,8 @@ async function slipPages(sheetName) {
       if (!cell || cell.v == null || cell.v === "") continue;
       const xf = cellXf(sh, c, r), cfo = cfLook(sh, c, r), font0 = B.fonts[xf.font] || B.fonts[0];
       const font = cfo.b != null || cfo.color ? Object.assign({}, font0, cfo.b != null ? { b: cfo.b } : {}, cfo.color ? { color: cfo.color } : {}) : font0;
-      const shown = cellText(cell.v, B.fmts[xf.fmt] || FMT0[xf.fmt] || "General");
+      const shown0 = cellText(cell.v, B.fmts[xf.fmt] || FMT0[xf.fmt] || "General");
+      const shown = opt.clean ? { text: opt.clean(shown0.text), color: shown0.color } : shown0;
       if (!shown.text) continue;
       const R = rectOf(c, r);
       let h = xf.h;
@@ -1490,9 +1494,108 @@ async function slipPages(sheetName) {
       if (ft.C) { ctx.textAlign = "center"; ctx.fillText(sub(ft.C), W / 2, fy); }
       if (ft.R) { ctx.textAlign = "right"; ctx.fillText(sub(ft.R), W, fy); }
     }
-    out.push(cv);
+    out.push(opt.rec ? { w: pw, h: ph, ops } : cv);
   }
   return out;
+}
+
+/* ---------- R9:SLIP the borrower's own slip inside the passbook ----------
+   The slip of the Excel is drawn once more on a recorder: every stroke is written down, so the passbook can draw
+   the same slip without the Excel. Two things on the slip never go online: the ATM PIN at the end of the slip
+   number, and the full GCash or bank number (only its last four digits stay). */
+let SLIPS = {}; // account key -> { pages: [{ w, h, z }] }
+function recCtx(ctx, ops, B) {
+  const num = (x) => (typeof x === "number" ? Math.round(x * 100) / 100 : x);
+  let cur = {}; const stack = [];
+  return new Proxy(ctx, {
+    get(t, k) {
+      const v = t[k];
+      if (typeof v !== "function") return v;
+      return (...a) => {
+        if (k === "measureText") return v.apply(t, a);
+        if (k === "save") stack.push(Object.assign({}, cur)); else if (k === "restore") cur = stack.pop() || {};
+        ops.push([k].concat(a.map((x) => {
+          if (Array.isArray(x)) return x.map(num);
+          if (x && typeof x === "object") return { i: Object.keys(B.imgs).find((p) => B.imgs[p] === x) || "" };
+          return k === "scale" ? x : num(x); // the scale stays exact, or the whole slip would shift by a pixel
+        })));
+        return v.apply(t, a);
+      };
+    },
+    set(t, k, v) { t[k] = v; if (cur[k] !== v) { cur[k] = v; ops.push(["=", k, v]); } return true; }
+  });
+}
+async function slipSecrets() { // id -> { pin, acct } from BORROWERS, found by the column headings, not by position
+  const sh = await sheetOpen("BORROWERS"); if (!sh) return null;
+  const head = (r) => { const m = {}; for (const ref in sh.cells) { const p = refRC(ref); if (p.r === r) m[String(sh.cells[ref].v == null ? "" : sh.cells[ref].v).trim().toUpperCase()] = p.c; } return m; };
+  for (let r = 1; r <= 12; r++) {
+    const h = head(r); if (!h["ATM PIN"] || !h["GCASH NO."] || !h.ID) continue;
+    const out = {}, val = (c, q) => { const x = sh.cells[colLet(c) + q]; return x && x.v != null ? String(x.v).trim() : ""; };
+    for (let q = r + 1; q <= r + 400; q++) { const id = val(h.ID, q); if (id) out[id] = { pin: val(h["ATM PIN"], q), acct: val(h["GCASH NO."], q) }; }
+    return out;
+  }
+  return null;
+}
+function slipClean(sec) {
+  const d = sec.acct.replace(/\D/g, ""), acctRe = d.length >= 7 ? new RegExp(d.split("").join("[\\s-]?"), "g") : null;
+  return (t) => {
+    t = String(t).replace(/(RT\d{6}-\d{4})-\S+/g, "$1");
+    if (acctRe) t = t.replace(acctRe, "•••• " + d.slice(-4));
+    return t;
+  };
+}
+function slipSafe(pages, sec) { // nothing leaves unless every word drawn is clean
+  const d = sec.acct.replace(/\D/g, "");
+  for (const pg of pages) for (const o of pg.ops) {
+    if (o[0] !== "fillText") continue;
+    const t = String(o[1]);
+    if (/RT\d{6}-\d{4}-\S/.test(t)) return false;
+    if (d.length >= 7 && t.replace(/\D/g, "").includes(d)) return false;
+    if (sec.pin && sec.pin.length >= 3 && new RegExp("-\\s*" + sec.pin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?!\\d)").test(t) && /RT\d{6}/.test(t)) return false;
+  }
+  return true;
+}
+async function deflate(text) {
+  const u = new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+  return RT.b64u(u);
+}
+async function slipsMake() {
+  SLIPS = {}; const res = { n: 0, bad: [] };
+  if (typeof CompressionStream === "undefined") return res;
+  await slipsLoad(); if (!SX.list) return res;
+  const secs = await slipSecrets(); if (!secs) return res;
+  const used = {};
+  for (const it of SX.list) {
+    if (it.kind !== "B") continue;
+    const id = String((await cellV(it.sheet, "J3")) || "").split("|")[0].trim();
+    const A = Object.values(ST.accounts).find((a) => a.type === "B" && a.id === id), sec = secs[id];
+    if (!A || !sec) continue;
+    try {
+      const pages = await slipPages(it.sheet, { rec: true, clean: slipClean(sec) });
+      if (!slipSafe(pages, sec)) { res.bad.push(it.name); continue; }
+      const out = [];
+      for (const pg of pages) {
+        pg.ops.forEach((o) => { if (o[0] === "drawImage" && o[1] && o[1].i) used[o[1].i] = 1; });
+        out.push({ w: pg.w, h: pg.h, z: await deflate(JSON.stringify(pg.ops)) });
+      }
+      SLIPS[A.key] = { pages: out }; res.n++;
+    } catch (_) { res.bad.push(it.name); }
+  }
+  // the pictures on the slip (the logo, the QR), kept once for all the slips
+  const imgs = {};
+  for (const p of Object.keys(used)) {
+    const im = await imgOf(p), raw = await SX.book.raw(p); if (!im || !raw) continue;
+    if (raw.length <= 8000) { imgs[p] = "data:" + (/\.png$/i.test(p) ? "image/png" : "image/jpeg") + ";base64," + b64bytes(raw); continue; }
+    const k = Math.min(1, 380 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    imgs[p] = c.toDataURL("image/jpeg", 0.86);
+  }
+  ST.slipImgs = imgs;
+  return res;
+}
+async function slipKept(l) { // no Excel in this sitting: the slip of the last save is carried over
+  try { const box = D && D.people && D.people[l.pid]; if (!box) return null; const P = await RT.open(await RT.aesKey(l.link), box); return P.slip || null; } catch (_) { return null; }
 }
 
 /* ---- which slips the Excel holds ---- */
@@ -2057,11 +2160,14 @@ function bind() {
       ST.views = X.views;
       ST.accounts = X.accts; ST.co = { name: X.set.co, tagline: X.set.tagline, pay: X.set.pay }; ST.asof = X.set.asof; ST.start = X.set.start; ST.period = X.set.activeLbl; ST.excelAt = Date.now(); ST.rate = X.set.rate;
       await refreshLinks();
+      $("#xlm").textContent = "Ginagawa ang mga slip para sa passbook…";
+      let sl = { n: 0, bad: [] }; try { sl = await slipsMake(); } catch (_) {} // R9:SLIP after the accounts of this Excel are in
       const r = merge(X); await draft();
       const n = Object.values(X.accts).filter(listed);
       const nokey = X.views.filter((w) => !w.ok && (!X.accts[w.akey] || listed(X.accts[w.akey]))).map((w) => w.name);
       const txt = n.filter((a) => a.type === "B").length + " borrowers, " + n.filter((a) => a.type === "I").length + " investors, " + n.filter((a) => a.type === "W").length + " taga-withdraw (as of " + RT.dLabel(X.set.asof) + "). Bagong pipirmahan: " + r.add + ", na-update: " + r.upd + (r.gone ? ", kinansela (wala na sa Excel): " + r.gone : "") + "." +
-        (qr ? " Kasama ang QR na pambayad sa passbook ng mga borrower." : " Walang nakitang QR sa slip ng borrower sa Excel, kaya walang QR sa passbook.");
+        (qr ? " Kasama ang QR na pambayad sa passbook ng mga borrower." : " Walang nakitang QR sa slip ng borrower sa Excel, kaya walang QR sa passbook.") +
+        " Kasama ang slip ng " + sl.n + " borrower." + (sl.bad.length ? " Hindi naisama ang slip ni: " + sl.bad.join(", ") + "." : "");
       here("#xlm", '<span class="ok">Nabasa ang Excel · ' + E(RT.stamp(Date.now())) + ".</span> " + E(txt) + (nokey.length ? ' <span class="bad">Walang tamang PASSBOOK KEY sa Excel: ' + E(nokey.join(", ")) + ".</span>" : "") + " " + E(saveHint()));
       main();
     } catch (err) { $("#xlm").innerHTML = '<span class="bad">Hindi nabasa ang Excel: ' + E(err.message || err) + "</span>"; }
