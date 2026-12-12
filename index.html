@@ -333,7 +333,8 @@ function gabay(P) {
       ["Kabuuang utang", "Lahat ng utang mo ngayon."]].concat(P.co.qr ? [["MAGBAYAD GAMIT ANG QR", "Ang QR na pagbabayaran mo at ang paraan ng pagbabayad."]] : []), "Sa ilalim nito, makikita ang dapat ikaltas at ang nakaltas sa mga huling sweldo.") +
     sign + papers([["PROMISSORY NOTE", "Lumalabas sa bawat bagong loan."], ["SLIP NG SWELDO", "Lumalabas sa bawat sweldo."]]) +
     ul("Ang laman ng KASAYSAYAN", ["Nakalista rito ang bawat galaw ng account mo at ang petsa nito: bagong utang, kaltas sa sweldo, bayad, extra at singil.", "Nasa itaas ang pinakabago."]) +
-    save + ask;
+    (P.co.xw > 0 ? ul("Pondo mula sa ibang bank", ["Ito ang perang pumasok sa account mo na galing sa ibang bank. Hindi ito sweldo o bonus.", "Kapag ipapa-withdraw mo ito, may singil na " + P$(P.co.xw) + " bawat withdraw."]) : "") + // R12:XW
+ save + ask;
   if (I) return open + btns +
     payday(["\"Naibigay na\" ang nakasulat kapag naiabot na ang payout. \"Hindi pa naibibigay\" kapag hindi pa.", "Pagkatanggap ng payout, pirmahan ang PAYOUT sa PIPIRMAHAN."]) +
     dl("Ang laman ng SLIP NG PAYOUT", [
@@ -355,6 +356,7 @@ function gabay(P) {
       ["Kabuuan para sa iyo", "Ang bayad sa iyo ngayong buwan."],
       ["Withdraw ng SWELDO", P$(A.feeSal) + " bawat withdraw ng sweldo."],
       ["Withdraw ng BONUS", P$(A.feeBon) + " bawat withdraw ng bonus."],
+    ...(P.co.xw > 0 ? [["Withdraw ng pondo mula sa ibang bank", P$(P.co.xw) + " bawat withdraw ng perang galing sa ibang bank na pumasok sa account ng borrower."]] : []), // R12:XW
       ["Extra at Singil", "Idinadagdag ang extra at ibinabawas ang singil, kapag mayroon."]], "Pagkatanggap ng bayad, pirmahan ang BAYAD SA WITHDRAW sa PIPIRMAHAN.") +
     sign + papers([["BAYAD SA WITHDRAW", "Lumalabas sa bawat bayad sa iyo."]]) +
     ul("Ang laman ng KASAYSAYAN", ["Nakalista rito ang bawat bayad, extra at singil sa iyo, at ang petsa nito.", "Nasa itaas ang pinakabago."]) +
