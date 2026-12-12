@@ -30,7 +30,7 @@
    IDEA: the passbook issuing desk: one counter, steps in order, stamps for each status
    PICTURE: the alert counter and the people list
    COLOUR and TYPE: RT navy and gold on paper, Arial
-   LAYOUT: one column up to 760px: password, Excel, sagot, alert, links, pipirmahan, save */
+   LAYOUT: one column up to 760px: password, then the menu that stays at the top (UPDATE, PASSBOOK, TANONG, PIPIRMAHAN, SLIP, SULAT, LOAN APP, SCRATCH, LINK AT LOGO), one part at a time */
 :root{--navy:#0B2550;--gold:#B8873F;--gold2:#8C6424;--paper:#FFFDF8;--cream:#F6EFDF;--line:#E6DCC6;--ink:#1B2333;--muted:#5B6475;--green:#1E7B34;--red:#B42318;--amber:#9A4A00}
 *{box-sizing:border-box;min-width:0}
 html{background:#E9E2D2}
@@ -90,7 +90,21 @@ section.k>h2::before,section.k>details>summary.big::before{content:"";display:in
 .lkg.g-drive{color:#1A73E8}.lkg.g-forms{color:#673AB7}.lkg.g-gh{color:#24292F}.lkg.g-rt{color:#0B2550}.lkg.g-logo{color:#B8873F}
 .lk.g-drive{border-left:6px solid #1A73E8}.lk.g-forms{border-left:6px solid #673AB7}.lk.g-gh{border-left:6px solid #24292F}.lk.g-rt{border-left:6px solid #0B2550}
 .k-forms a.btn.lite{border-left:6px solid #673AB7}
-.kl{padding:14px 18px 16px}.klt{font:700 13px Arial,sans-serif;letter-spacing:.05em;color:var(--muted);margin:0 0 10px}.klc{display:flex;flex-wrap:wrap;gap:8px}.kc{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px 6px 12px;border:1px solid var(--line);border-left:6px solid var(--k);border-radius:10px;background:#fff;font:700 15px Arial,sans-serif;color:var(--k);cursor:pointer;text-align:left;text-transform:uppercase;letter-spacing:.02em}
+/* TABS (R7): the menu stays at the top of the screen; one part shows at a time, right under it */
+.kl{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px 12px;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 3px 8px rgba(11,37,80,.08)}
+.kc{position:relative;display:flex;align-items:center;min-height:44px;padding:4px 6px 4px 8px;border:1px solid var(--line);border-left:6px solid var(--k);border-radius:10px;background:#fff;font:700 13px/1.15 Arial,sans-serif;color:var(--k);cursor:pointer;text-align:left;text-transform:uppercase;letter-spacing:.02em}
+.kc.on{background:var(--k);border-color:var(--k);color:#fff}
+.kc .n{position:absolute;top:-7px;right:-5px;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font:700 13px/22px Arial,sans-serif;text-align:center;padding:0 5px;letter-spacing:0}
+.kc.unsaved::after{content:"";position:absolute;top:-5px;right:-4px;width:14px;height:14px;border-radius:50%;background:var(--red);border:2px solid #fff}
+#app.typing .kl{position:static}
+.tabs{min-height:calc(100vh - var(--mh,176px));min-height:calc(100dvh - var(--mh,176px))}
+.tabs>section[hidden]{display:none}
+.tabs>section{scroll-margin-top:calc(var(--mh,176px) + 4px)}
+.k-pb{--k:#0B2550}.k-ask{--k:#B42318}.k-items{--k:#5E6B1F}
+.qrp{display:flex;align-items:center;gap:12px}
+.qrp img{flex:none;width:84px;height:84px;padding:4px;background:#fff;border:1px solid var(--line);border-radius:6px;image-rendering:pixelated}
+input[type=file]{display:block;width:100%;margin:8px 0 0;font:16px Arial,sans-serif;color:var(--muted)}
+input[type=file]::file-selector-button{min-height:48px;padding:0 18px;margin:0 10px 0 0;border:0;border-radius:9px;background:var(--navy);color:#fff;font:700 16px Arial,sans-serif;cursor:pointer}
 .k-gh details.up>summary{background:#24292F;color:#fff;border-radius:9px;padding:0 16px;min-height:48px;margin-top:10px}
 </style>
 </head>
@@ -99,7 +113,7 @@ section.k>h2::before,section.k>details>summary.big::before{content:"";display:in
 <header><b>RT LENDING CORP.</b><h1>Passbook · Admin</h1></header>
 <div id="app"><section><p>Binubuksan…</p></section></div>
 </div>
-<script src="core.js"></script>
+<script src="core.js?v=2026-12-12"></script>
 <script src="xlsx.mini.min.js"></script>
 <script>
 {
@@ -114,6 +128,7 @@ const SITE_FILES = ["admin.html", "index.html", "core.js", "xlsx.mini.min.js", "
 let GH = null; // { token, at }: only on this phone, locked with the admin password
 let D = null, MASTER = null, AKEY = null, ST = null, LINKS = {}, MSG = "";
 let HERE = null; // R5:HERE a result shown right under what was tapped
+let TAB = "up", UNSAVED = false; // R7:TABS the part on screen, and whether a change still waits for I-SAVE SA GITHUB
 
 const TPL = {
   B: "Ako si «PANGALAN» («ID»), borrower ng «CO».\n" +
@@ -201,7 +216,7 @@ function lockView() {
     if (D && D.admin) { try { ST = await RT.open(AKEY, D.admin); } catch (_) {} }
     const draft = RT.get("rt:admin:draft", null);
     if (draft && draft.salt === salt && (!ST || draft.at > (ST.updated || 0))) {
-      try { const x = await RT.open(AKEY, draft.box); ST = x; MSG = "Itinuloy ang mga pagbabagong hindi pa na-upload sa GitHub."; } catch (_) {}
+      try { const x = await RT.open(AKEY, draft.box); ST = x; UNSAVED = true; MSG = "Itinuloy ang mga pagbabagong hindi pa na-upload sa GitHub."; } catch (_) {}
     }
     if (!ST) ST = fresh();
     ST.salt = salt; ST.verifier = ver;
@@ -499,6 +514,7 @@ async function applyResponses(text) {
 async function build() {
   const people = {}, now = Date.now();
   ST.updated = now;
+  const qk = ST.payQr ? RT.b64u(crypto.getRandomValues(new Uint8Array(16))) : ""; // R8:QR the pay QR is locked once; only a borrower's passbook carries its key
   for (const l of Object.values(LINKS)) {
     const A = ST.accounts[l.akey]; if (!A || !listed(A)) continue;
     const items = Object.values(ST.items).filter((it) => it.acct === A.key && !it.void).map((it) => ({ id: it.id, kind: it.kind, title: it.title, lines: it.lines, holder: it.holder,
@@ -506,10 +522,11 @@ async function build() {
       concerns: (it.concerns || []).map((c) => ({ at: c.at, by: c.by, msg: c.msg, resolved: c.resolved, reply: c.reply, replyAt: c.replyAt })) }));
     const X = ST.scratch, xc = X && X.id && X.cards && l.holder ? X.cards[A.key] : null;
     const scratch = xc && !X.off ? { id: "X|" + X.id, no: xc.no, amt: xc.amt, from: X.from, to: X.to, done: xc.done ? { at: xc.done.at } : null } : undefined;
-    people[l.pid] = await RT.seal(await RT.aesKey(l.link), { v: 1, viewer: { name: l.name, role: l.role }, acct: A, items, co: ST.co, asof: ST.asof, period: ST.period, days: ST.days, updated: now, scratch });
+    people[l.pid] = await RT.seal(await RT.aesKey(l.link), { v: 1, viewer: { name: l.name, role: l.role }, acct: A, items, co: qk && A.type === "B" ? Object.assign({}, ST.co, { qk }) : ST.co, asof: ST.asof, period: ST.period, days: ST.days, updated: now, scratch });
   }
   const out = { v: 1, updated: now, salt: ST.salt, verifier: ST.verifier, days: ST.days, form: ST.form,
     apply: { co: (ST.co && ST.co.name) || "RT LENDING CORP.", tagline: (ST.co && ST.co.tagline) || "", rate: ST.rate || 0.025 }, admin: await RT.seal(AKEY, Object.assign({}, ST, { dirty: 0 })), people };
+  if (qk) out.qr = await RT.seal(await RT.aesKey("qr|" + qk), { png: ST.payQr });
   return JSON.stringify(out);
 }
 
@@ -554,7 +571,7 @@ async function ghPut(path, b64, msg) {
 function siteName(n) { const m = /^(.*?)(?: \(\d+\))?(\.[^.]+)$/.exec(n || ""); return m ? m[1] + m[2] : n; }
 function ghHTML() {
   const old = GH && Date.now() - GH.at > 330 * 864e5;
-  let h = '<section class="k k-gh" id="s-gh"><h2>3 · I-save sa GitHub</h2>';
+  let h = '<section class="k k-gh" id="s-gh"><h2>3 · I-save sa GitHub</h2><p class="wait" id="ghun"' + (UNSAVED ? "" : " hidden") + ">May pagbabagong hindi pa naka-save sa GitHub.</p>";
   h += GH ? '<p class="muted">Isang tap lang: diretsong mapupunta ang data.json sa GitHub. Pagkalipas ng 1–2 minuto, updated na ang lahat ng passbook.</p><button class="btn gold full" id="ghs">I-SAVE SA GITHUB</button><p id="ghm" class="muted"></p>'
     : '<p class="muted">I-download ang data.json, tapos i-upload sa GitHub (Add file ▸ Upload files ▸ Commit). Pagka-upload, updated na ang lahat ng passbook. Para isang tap na lang, gawin ang GitHub key sa ibaba.</p>';
   if (old) h += '<p class="wait">Malapit nang mag-expire ang GitHub key (ginawa noong ' + E(RT.stamp(GH.at)) + '). Gumawa ng bago sa ibaba.</p>';
@@ -597,6 +614,7 @@ function ghBind() {
       const text = await build();
       await ghPut("data.json", b64bytes(enc.encode(text)), "Update data.json");
       $("#ghm").innerHTML = '<span class="ok">Na-save sa GitHub (' + Math.round(text.length / 1024) + " KB) · " + E(RT.stamp(Date.now())) + ".</span> Pagkalipas ng 1–2 minuto, updated na ang lahat ng passbook.";
+      UNSAVED = false; tabMark();
     } catch (e) { $("#ghm").innerHTML = '<span class="bad">' + E(ghWhy(e)) + "</span>"; }
     b.disabled = false;
   };
@@ -619,21 +637,29 @@ function hereShow() {
   if (!HERE) return; const h = HERE; HERE = null;
   const el = document.querySelector(h.sel); if (!el) return;
   el.innerHTML = h.html;
+  const sec = el.closest("section[id]"); if (sec && TAB_OF[sec.id] && TAB_OF[sec.id] !== TAB) { TAB = TAB_OF[sec.id]; tabShow(false); }
   for (let d = el.closest("details"); d; d = d.parentElement ? d.parentElement.closest("details") : null) d.open = true;
   el.scrollIntoView({ block: "center" });
 }
-function saveHint() { return GH ? "Pindutin ang I-SAVE SA GITHUB." : "I-download ang data.json at i-upload sa GitHub."; }
+function saveHint() {
+  UNSAVED = true; tabMark();
+  if (TAB === "up") return GH ? "Pindutin ang I-SAVE SA GITHUB." : "I-download ang data.json at i-upload sa GitHub.";
+  return GH ? "Pindutin ang UPDATE sa itaas, tapos ang I-SAVE SA GITHUB." : "Pindutin ang UPDATE sa itaas, tapos i-download ang data.json at i-upload sa GitHub.";
+}
 function main() {
   withForms(ST);
   ST.letters = Object.assign({ tpl: {}, log: [], edit: {}, type: "REM" }, ST.letters || {}); ST.apps = ST.apps || {};
   const now = Date.now(), accts = Object.values(ST.accounts);
   const open = []; Object.values(ST.items).forEach((it) => (it.concerns || []).forEach((c, i) => { if (!c.resolved) open.push({ it, c, i }); }));
+  const n = { ask: open.length, app: Object.values(ST.apps).filter((p) => p.status !== "APRUBADO" && p.status !== "HINDI APRUBADO").length }; // R7: what waits for her, counted on its button
   let h = "";
   if (MSG) h += '<section><div class="note">' + E(MSG) + "</div></section>";
-  h += '<section class="kl"><p class="klt">KULAY NG BAWAT BAHAGI</p><div class="klc">' + KULAY.map((k) => '<button class="kc ' + k[0] + '" data-go="' + k[1] + '">' + E(k[2]) + "</button>").join("") + "</div></section>";
+  h += '<div id="tabtop"></div><nav class="kl" id="tabs">' + TABS.map((t) => '<button class="kc ' + t[1] + '" data-tab="' + t[0] + '">' + E(t[2]) + (n[t[0]] ? '<span class="n">' + n[t[0]] + "</span>" : "") + "</button>").join("") + '</nav><div class="tabs">';
   h += '<section class="k k-links" id="s-links"><details id="lkd"><summary class="big">Mga link at logo</summary>' + linksHTML() + "</details></section>";
   h += '<section class="k k-excel" id="s-excel"><h2>1 · Excel</h2><p class="muted">Piliin ang pinakabagong RT LENDING SYSTEM (pagkatapos i-save sa Excel). ' +
-    (ST.excelAt ? "Huling basa: " + E(RT.stamp(ST.excelAt)) + " · as of " + E(RT.dLabel(ST.asof)) : "Wala pang nababasang Excel.") + '</p><input type="file" id="xl" accept=".xlsx,.xlsm"><p id="xlm" class="muted"></p></section>';
+    (ST.excelAt ? "Huling basa: " + E(RT.stamp(ST.excelAt)) + " · as of " + E(RT.dLabel(ST.asof)) : "Wala pang nababasang Excel.") + "</p>" +
+    (ST.payQr ? '<p class="muted qrp"><img src="' + E(ST.payQr) + '" alt="QR"><span>Ito ang QR na pambayad sa passbook ng mga borrower. Galing ito sa slip ng borrower sa Excel.</span></p>' : "") +
+    '<input type="file" id="xl" accept=".xlsx,.xlsm"><p id="xlm" class="muted"></p></section>';
   h += '<section class="k k-slip" id="s-slip"><h2>Mga slip</h2><p class="muted">Ginagawa ang mga slip dito mismo sa phone mula sa Excel na pinili mo. Walang ina-upload. Bawat slip ay para lang sa taong nakapangalan, at ikaw ang pipili kung kanino ipapadala.</p><div id="sl">' + slipsHTML() + '</div><p id="slm" class="muted"></p></section>';
   h += lettersHTML();
   h += '<section class="k k-forms" id="s-forms"><h2>2 · Mga sagot mula sa Google Form</h2><p class="muted">Kapag may bagong pirma o tanong: i-download ang responses ng <b>Passbook Signatures</b> at <b>Passbook Concerns</b>, at piliin dito ang dalawang file (.zip o .csv) nang sabay.</p>' +
@@ -641,10 +667,10 @@ function main() {
     (linkTo("CONCERNS") ? '<a class="btn lite" href="' + E(linkTo("CONCERNS")) + '" target="_blank" rel="noopener">BUKSAN ANG CONCERNS</a>' : "") + '<input type="file" id="rs" accept=".csv,.zip,text/csv,application/zip,application/x-zip-compressed" multiple><p id="rsm" class="muted"></p></section>';
   h += appsHTML();
   h += xsHTML();
-  h += '<section><h2>May tanong o tutol (' + open.length + ')</h2><p id="cnm" class="muted"></p>' + (open.length ? open.map((o) =>
+  h += '<section class="k k-ask" id="s-ask"><h2>May tanong o tutol (' + open.length + ')</h2><p id="cnm" class="muted"></p>' + (open.length ? open.map((o) =>
     '<div class="alertc"><b>' + E(o.c.by) + "</b> · " + E(RT.stamp(o.c.at)) + "<br>" + E(o.it.title) + "<p>" + E(o.c.msg) + '</p><label>Sagot mo (makikita niya)</label><textarea data-reply="' + E(o.it.id) + "|" + o.i + '"></textarea>' +
     '<button class="btn pri" data-solve="' + E(o.it.id) + "|" + o.i + '">NAAYOS NA</button><p class="muted">Pagka-ayos, magsisimula ulit ang ' + ST.days + " araw kung wala pang pirma.</p></div>").join("") : '<p class="muted">Walang bukas na tanong o tutol.</p>') + "</section>";
-  h += '<section><h2>Mga passbook at link</h2>' + (accts.length ? accts.filter(listed).sort((a, b) => a.type.localeCompare(b.type) || (a.id || a.name).localeCompare(b.id || b.name)).map((A) => {
+  h += '<section class="k k-pb" id="s-pb"><h2>Mga passbook at link</h2>' + (accts.length ? accts.filter(listed).sort((a, b) => a.type.localeCompare(b.type) || (a.id || a.name).localeCompare(b.id || b.name)).map((A) => {
     const c = counts(A.key);
     return viewersOf(A.key).map((v) => '<div class="person"><div><div class="nm">' + E(v.name) + '</div><div class="muted">' + E(v.role) + (A.type === "B" ? " · " + E(A.id) : "") + "</div>" +
       (v.holder ? '<span class="chip c-PENDING">' + c.PENDING + ' pipirmahan</span><span class="chip c-SIGNED">' + c.SIGNED + ' pirmado</span><span class="chip c-DEEMED">' + c.DEEMED + ' tinanggap</span>' + (c.CONCERN ? '<span class="chip c-CONCERN">' + c.CONCERN + " may tutol</span>" : "") : "") +
@@ -652,10 +678,10 @@ function main() {
   }).join("") : '<p class="muted">Basahin muna ang Excel.</p>') +
     '<p class="muted">Nasa Excel (PASSBOOK sheet) ang link, PASSBOOK KEY at mensahe ng bawat isa, pati ang KASAMA (hal. asawa).</p>' +
     '<details><summary>Bagong PASSBOOK KEY (kapag naipasa sa iba ang link)</summary><p class="muted">Kopyahin at ilagay sa PASSBOOK KEY ng tao sa Excel. Pagka-upload ng bagong data.json, hindi na bubukas ang luma.</p><p><b id="nk"></b></p><button class="btn sec" id="mk">GUMAWA NG BAGONG KEY</button><button class="btn lite" id="ck">KOPYAHIN</button></details></section>';
-  h += '<section><h2>Mga pipirmahan</h2><select id="ia"><option value="">Hinihintay o may tutol</option><option value="*">Lahat (pinakabago)</option>' + accts.filter(listed).map((A) => '<option value="' + E(A.key) + '">' + E(A.name) + "</option>").join("") + '</select><div id="il"></div>' +
+  h += '<section class="k k-items" id="s-items"><h2>Mga pipirmahan</h2><select id="ia"><option value="">Hinihintay o may tutol</option><option value="*">Lahat (pinakabago)</option>' + accts.filter(listed).map((A) => '<option value="' + E(A.key) + '">' + E(A.name) + "</option>").join("") + '</select><div id="il"></div>' +
     '<details><summary>Bagong pipirmahan (sariling sulat)</summary><label for="ca">Para kay</label><select id="ca">' + accts.filter(listed).map((A) => '<option value="' + E(A.key) + '">' + E(A.name) + "</option>").join("") +
     '</select><label for="ct">Pamagat</label><input type="text" id="ct" placeholder="hal. PAGKILALA SA BALANSE"><label for="cl">Laman (isang talata bawat linya)</label><textarea id="cl"></textarea><button class="btn sec" id="cadd">IDAGDAG</button><p id="cam" class="muted"></p></details></section>';
-  h += '<section><details><summary>Kasunduan, patakaran at Google Form</summary>' +
+  h += '<section class="k k-items" id="s-set"><details><summary>Kasunduan, patakaran at Google Form</summary>' +
     '<label for="dy">Ilang araw bago ituring na TINANGGAP</label><input type="number" id="dy" min="1" max="60" value="' + ST.days + '">' +
     '<label>Kusang gagawin na pipirmahan</label>' + Object.entries(AUTO).map(([k, t]) => '<label style="font-weight:400"><input type="checkbox" data-auto="' + k + '"' + (ST.auto[k] ? " checked" : "") + "> " + E(t) + "</label>").join("") +
     ["B", "I", "W", "PN", "PNB"].map((k) => '<label for="tp' + k + '">' + ({ B: "Kasunduan ng borrower", I: "Kasunduan ng investor", W: "Kasunduan ng taga-withdraw", PN: "Promissory Note ng bagong utang", PNB: "Promissory Note ng bonus advance" })[k] + '</label><textarea id="tp' + k + '" rows="10">' + E(ST.tpl[k] || TPL[k]) + "</textarea>").join("") +
@@ -663,8 +689,10 @@ function main() {
     '<label for="fs">RT LENDING CORP. - Passbook Signatures (pre-filled link na may 1, 2, 3)</label><input type="text" id="fs" value="' + E(ST.form.signRaw || "") + '">' +
     '<label for="fc">RT LENDING CORP. - Passbook Concerns (pre-filled link na may 1, 2, 3)</label><input type="text" id="fc" value="' + E(ST.form.concernRaw || "") + '">' +
     '<p class="muted" id="fm">' + (ST.form.sign && ST.form.concern ? "Nakakabit na ang dalawang form." : "Hindi pa nakakabit ang Passbook Signatures at Passbook Concerns: hindi pa makakapagpadala ng pirma at tutol.") + '</p><button class="btn sec" id="save2">I-SAVE ANG MGA ITO</button><p id="fsm" class="muted"></p></details></section>';
-  h += ghHTML();
+  h += ghHTML() + "</div>";
   app.innerHTML = h; MSG = "";
+  app.classList.remove("typing");
+  tabShow(false);
   items();
   bind();
   slipsBind();
@@ -676,15 +704,28 @@ function main() {
   xsBind();
   hereShow();
 }
-const KULAY = [["k-links", "s-links", "Mga link at logo"], ["k-excel", "s-excel", "1 · Excel"], ["k-slip", "s-slip", "Mga slip"],
-  ["k-sulat", "s-sulat", "Mga sulat"], ["k-forms", "s-forms", "2 · Mga sagot mula sa Google Form"], ["k-app", "s-app", "Mga loan application"], ["k-scr", "s-scr", "Mystery Scratch & Win"], ["k-gh", "s-gh", "3 · I-save sa GitHub"]];
-function kulayBind() {
-  document.querySelectorAll(".kc[data-go]").forEach((b) => { b.onclick = () => {
-    const s = document.getElementById(b.dataset.go); if (!s) return;
-    if (b.dataset.go === "s-links") { const d = $("#lkd"); if (d) d.open = true; }
-    s.scrollIntoView({ behavior: "smooth", block: "start" });
-  }; });
+/* R7:TABS: in the order of her work (update, tell them, answer, check the signatures), then the papers */
+const TABS = [["up", "k-excel", "Update"], ["pb", "k-pb", "Passbook"], ["ask", "k-ask", "Tanong"], ["items", "k-items", "Pipirmahan"], ["slip", "k-slip", "Slip"], ["sulat", "k-sulat", "Sulat"],
+  ["app", "k-app", "Loan app"], ["scr", "k-scr", "Scratch"], ["links", "k-links", "Link at logo"]];
+const TAB_OF = { "s-excel": "up", "s-forms": "up", "s-gh": "up", "s-pb": "pb", "s-ask": "ask", "s-items": "items", "s-set": "items", "s-slip": "slip", "s-sulat": "sulat", "s-app": "app", "s-scr": "scr", "s-links": "links" };
+function tabShow(top) {
+  app.querySelectorAll(".tabs>section[id]").forEach((x) => { if (TAB_OF[x.id]) x.hidden = TAB_OF[x.id] !== TAB; });
+  app.querySelectorAll("#tabs .kc").forEach((b) => { const on = b.dataset.tab === TAB; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  tabMark();
+  if (TAB === "links") { const d = $("#lkd"); if (d) d.open = true; }
+  const m = $("#tabs"); if (m) app.style.setProperty("--mh", m.offsetHeight + "px");
+  if (top) { const t = $("#tabtop"); if (t) t.scrollIntoView(); }
 }
+function tabMark() {
+  const b = document.querySelector('#tabs [data-tab="up"]'); if (b) b.classList.toggle("unsaved", UNSAVED);
+  const u = $("#ghun"); if (u) u.hidden = !UNSAVED;
+}
+function kulayBind() {
+  document.querySelectorAll("#tabs .kc").forEach((b) => { b.onclick = () => { TAB = b.dataset.tab; tabShow(true); }; });
+}
+/* while she types, the menu lets go of the top so the keyboard does not crowd the field */
+app.addEventListener("focusin", (e) => { if (e.target.matches && e.target.matches("textarea,input[type=text],input[type=number],input[type=password]")) app.classList.add("typing"); });
+app.addEventListener("focusout", () => app.classList.remove("typing"));
 function items() {
   const sel = $("#ia").value, now = Date.now();
   const list = Object.values(ST.items).filter((it) => sel === "*" ? true : sel ? it.acct === sel : ["PENDING", "CONCERN"].includes(RT.status(it, now, ST.days).code) && !it.void).sort((a, b) => b.sent - a.sent).slice(0, 80);
@@ -783,6 +824,11 @@ function parseForm(raw) {
   } catch (_) { return null; }
 }
 async function copy(text) { try { await navigator.clipboard.writeText(text); return true; } catch (_) { return false; } }
+/* SHARE: open the phone's share sheet (Messenger and others); copy only when sharing is not available */
+async function shareOrCopy(text) {
+  if (navigator.share) { try { await navigator.share({ text }); return "shared"; } catch (e) { if (e && e.name === "AbortError") return "cancel"; } }
+  return (await copy(text)) ? "copied" : "fail";
+}
 /* SLIPS:BEGIN
    MGA SLIP — each person's slip as a JPEG, drawn here on the phone from the Excel chosen in "1 · Excel".
    Nothing is uploaded: the Excel stays in this page's memory only while it is open, and the admin picks who receives each slip.
@@ -1469,6 +1515,32 @@ const firstName = (n) => {
   if (/^MA\.?$/i.test(t[0] || "") && t[1]) return "Ma " + properW(t[1]);
   return (t[0] || "").length <= 2 ? (t[0] || "") : properW(t[0]);
 };
+/* R8:QR the pay QR is the picture on the borrower slip of the Excel that is not the logo (the logo is also on SETTINGS).
+   Its bytes go as they are; a big picture is redrawn smaller so data.json stays light. */
+async function payQrOf(B) {
+  const pics = async (name) => {
+    const info = B.sheets[name]; if (!info || !info.path) return [];
+    const sr = await B.rels(info.path), dp = Object.values(sr).find((p) => /\/drawings\/[^/]+\.xml$/i.test(p)); if (!dp) return [];
+    const d = await B.xml(dp), dr = await B.rels(dp), out = [];
+    xa(d, "blip").forEach((b) => { const p = dr[xrid(b, "embed")]; if (p && !out.includes(p)) out.push(p); });
+    return out;
+  };
+  let slip = ""; for (let k = 1; k <= 30 && !slip; k++) { const n = "SLIP " + String(k).padStart(2, "0"); if (B.sheets[n]) slip = n; }
+  if (!slip) return null;
+  const logo = await pics("SETTINGS"), found = [];
+  for (const p of (await pics(slip)).filter((x) => !logo.includes(x))) {
+    const type = /\.png$/i.test(p) ? "image/png" : /\.jpe?g$/i.test(p) ? "image/jpeg" : ""; if (!type) continue;
+    const raw = await B.raw(p); if (!raw) continue;
+    let bm; try { bm = await createImageBitmap(new Blob([raw], { type })); } catch (_) { continue; }
+    found.push({ type, raw, bm, square: Math.abs(bm.width - bm.height) <= Math.max(2, bm.width * 0.02) });
+  }
+  const q = found.find((f) => f.square) || (found.length === 1 ? found[0] : null); if (!q) return null;
+  if (q.raw.length <= 60000) return "data:" + q.type + ";base64," + b64bytes(q.raw);
+  const k = Math.min(1, 600 / Math.max(q.bm.width, q.bm.height)), c = document.createElement("canvas");
+  c.width = Math.round(q.bm.width * k); c.height = Math.round(q.bm.height * k);
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(q.bm, 0, 0, c.width, c.height);
+  return c.toDataURL("image/png");
+}
 async function slipList() {
   const B = SX.book, out = [];
   for (let k = 1; k <= 30; k++) {
@@ -1521,7 +1593,7 @@ async function slipsLoad() {
   if (!SX.list) SX.list = await slipList();
 }
 function slipsHTML() {
-  if (!SX.bytes) return '<p class="muted">Piliin muna ang Excel sa <b>1 · Excel</b>. Lalabas dito ang slip ng bawat isa.</p>';
+  if (!SX.bytes) return '<p class="muted">Piliin muna ang Excel sa <b>UPDATE</b> ▸ <b>1 · Excel</b>. Lalabas dito ang slip ng bawat isa.</p>';
   if (!SX.list) return '<p class="muted">Binabasa ang mga slip…</p>';
   if (!SX.list.length) return '<p class="muted">Walang slip na nakita sa Excel na ito.</p>';
   const grp = { B: "Borrowers", I: "Investors", W: "Taga-withdraw", WD: "Taga-withdraw" }, seen = {};
@@ -1700,7 +1772,7 @@ function lettersList() {
   const k = ST.letters.type in LTR ? ST.letters.type : "REM", L = LTR[k], list = ltrTargets(k);
   if (L.who === "A" && !list.length) return '<p class="muted">Walang aprubadong loan application pa. Aprubahan muna sa <b>Mga loan application</b>.</p>';
   if (L.who === "PN" && !list.length) return '<p class="muted">Wala pang Promissory Note. Lalabas ito kapag may LOAN RELEASE – REGULAR o bonus advance (RELEASED) sa Excel.</p>';
-  if ((!Object.keys(ST.accounts).length || !("start" in ST)) && L.who !== "A") return '<p class="muted">Basahin muna ang Excel sa <b>1 · Excel</b>.</p>';  // "start" comes with the first R4 read
+  if ((!Object.keys(ST.accounts).length || !("start" in ST)) && L.who !== "A") return '<p class="muted">Basahin muna ang Excel sa <b>UPDATE</b> ▸ <b>1 · Excel</b>.</p>';  // "start" comes with the first R4 read
   if (!list.length) return '<p class="muted">Walang tugma sa sulat na ito ngayon.</p>';
   return list.map((t) => {
     const ek = k + "|" + t.key, sent = ltrLast(k, t.key), ed = (ST.letters.edit || {})[ek];
@@ -1774,7 +1846,7 @@ function appLinesA(a) {
 function appsHTML() {
   const list = Object.values(ST.apps || {}).sort((a, b) => b.at - a.at), link = APP_LINK();
   const chip = (p) => p.status === "APRUBADO" ? '<span class="chip c-SIGNED">APRUBADO</span>' : p.status === "HINDI APRUBADO" ? '<span class="chip c-VOID">HINDI APRUBADO</span>' : '<span class="chip c-PENDING">BAGO</span>';
-  return '<section class="k k-app" id="s-app"><h2>Mga loan application</h2><p class="muted">Ipadala ang link sa gustong umutang. Pagkapadala nila, i-download ang sagot ng <b>Passbook Signatures</b> at piliin sa <b>2 · Mga sagot</b>: lalabas sila rito.</p>' +
+  return '<section class="k k-app" id="s-app"><h2>Mga loan application</h2><p class="muted">Ipadala ang link sa gustong umutang. Pagkapadala nila, i-download ang sagot ng <b>Passbook Signatures</b> at piliin sa <b>UPDATE</b> ▸ <b>2 · Mga sagot mula sa Google Form</b>: lalabas sila rito.</p>' +
     '<p><b>' + E(link) + '</b></p><div class="row"><button class="btn sec" id="apcl">KOPYAHIN ANG LINK</button><button class="btn sec" id="apcm">KOPYAHIN ANG MENSAHE</button></div>' +
     '<a class="btn lite" href="' + E(link) + '" target="_blank" rel="noopener">BUKSAN ANG FORM DITO (HARAPAN)</a><p id="apm" class="muted"></p>' +
     (list.length ? list.map((p) => {
@@ -1822,7 +1894,7 @@ function appsBind() {
       main(); return;
     }
     if (b.dataset.ap === "no") { p.status = "HINDI APRUBADO"; p.no = { at: Date.now() }; await draft(); here('[data-apx="' + CSS.escape(p.id) + '"]', '<span class="ok">Hindi inaprubahan ang application ni ' + E(appName(p)) + ".</span>"); main(); return; }
-    if (b.dataset.ap === "nla") { ST.letters.type = "NLA"; await draft(); main(); document.getElementById("s-sulat").scrollIntoView({ block: "start" }); }
+    if (b.dataset.ap === "nla") { ST.letters.type = "NLA"; await draft(); TAB = "sulat"; main(); document.getElementById("s-sulat").scrollIntoView({ block: "start" }); }
   };
 }
 /* R4:END */
@@ -1892,7 +1964,7 @@ function xsHTML() {
   const X = xsState(), open = xsOpen(X), on = !!X.id && !X.off;
   const cards = Object.entries(X.cards).filter(([k]) => ST.accounts[k]).map(([k, c]) => ({ k, c, A: ST.accounts[k] }));
   const got = cards.filter((r) => r.c.done), paid = got.filter((r) => r.c.paid);
-  let h = head + '<p class="muted">Isang card bawat napili, nasa sariling passbook nila. Ang may-ari ng passbook lang ang makakakaskas, at isang beses lang. Darating dito ang resulta kapag binasa mo ang mga sagot sa <b>2 · Mga sagot mula sa Google Form</b>.</p>';
+  let h = head + '<p class="muted">Isang card bawat napili, nasa sariling passbook nila. Ang may-ari ng passbook lang ang makakakaskas, at isang beses lang. Darating dito ang resulta kapag binasa mo ang mga sagot sa <b>UPDATE</b> ▸ <b>2 · Mga sagot mula sa Google Form</b>.</p>';
   h += '<div class="xsonoff ' + (on ? "on" : "off") + '" id="xstat"><b>' + (on ? "NAKA-ON" : "NAKA-OFF") + "</b> · " + E(on ? "Lalabas ang card sa passbook mula " + RT.dLabel(X.from) + " hanggang " + RT.dLabel(X.to) + "."
     : X.id ? "Nakatago sa passbook ang mga card." : "Walang lalabas sa passbook hangga't hindi mo naibibigay ang mga card.") + "</div>" +
     (X.id ? '<button class="btn ' + (on ? "lite" : "pri") + '" id="xonoff">' + (on ? "I-OFF ANG MYSTERY SCRATCH" : "I-ON ULIT") + "</button>" : "") + '<p id="xom" class="muted"></p>';
@@ -1979,6 +2051,8 @@ function bind() {
       const bytes = new Uint8Array(await f.arrayBuffer());
       const X = readExcel(bytes);
       SX.bytes = bytes; SX.book = null; SX.list = null; SX.files = {};
+      let qr = null; try { SX.book = await bookOpen(bytes); qr = await payQrOf(SX.book); } catch (_) { qr = null; }
+      if (qr) ST.payQr = qr; else delete ST.payQr; // R8:QR no QR on the slip of this Excel, no QR in the passbooks
       Object.keys(ST.accounts).forEach((k) => { if (!X.accts[k]) X.accts[k] = Object.assign({}, ST.accounts[k], { status: "WALA NA SA EXCEL" }); });
       ST.views = X.views;
       ST.accounts = X.accts; ST.co = { name: X.set.co, tagline: X.set.tagline, pay: X.set.pay }; ST.asof = X.set.asof; ST.start = X.set.start; ST.period = X.set.activeLbl; ST.excelAt = Date.now(); ST.rate = X.set.rate;
@@ -1986,7 +2060,8 @@ function bind() {
       const r = merge(X); await draft();
       const n = Object.values(X.accts).filter(listed);
       const nokey = X.views.filter((w) => !w.ok && (!X.accts[w.akey] || listed(X.accts[w.akey]))).map((w) => w.name);
-      const txt = n.filter((a) => a.type === "B").length + " borrowers, " + n.filter((a) => a.type === "I").length + " investors, " + n.filter((a) => a.type === "W").length + " taga-withdraw (as of " + RT.dLabel(X.set.asof) + "). Bagong pipirmahan: " + r.add + ", na-update: " + r.upd + (r.gone ? ", kinansela (wala na sa Excel): " + r.gone : "") + ".";
+      const txt = n.filter((a) => a.type === "B").length + " borrowers, " + n.filter((a) => a.type === "I").length + " investors, " + n.filter((a) => a.type === "W").length + " taga-withdraw (as of " + RT.dLabel(X.set.asof) + "). Bagong pipirmahan: " + r.add + ", na-update: " + r.upd + (r.gone ? ", kinansela (wala na sa Excel): " + r.gone : "") + "." +
+        (qr ? " Kasama ang QR na pambayad sa passbook ng mga borrower." : " Walang nakitang QR sa slip ng borrower sa Excel, kaya walang QR sa passbook.");
       here("#xlm", '<span class="ok">Nabasa ang Excel · ' + E(RT.stamp(Date.now())) + ".</span> " + E(txt) + (nokey.length ? ' <span class="bad">Walang tamang PASSBOOK KEY sa Excel: ' + E(nokey.join(", ")) + ".</span>" : "") + " " + E(saveHint()));
       main();
     } catch (err) { $("#xlm").innerHTML = '<span class="bad">Hindi nabasa ang Excel: ' + E(err.message || err) + "</span>"; }
@@ -2019,13 +2094,13 @@ function bind() {
     if (!Object.keys(it.sigs || {}).length) it.restart = Date.now();
     await draft(); here("#cnm", '<span class="ok">Naayos na ang tanong ni ' + E(c.by) + ".</span> " + E(saveHint())); main();
   }));
-  document.querySelectorAll("[data-link]").forEach((b) => (b.onclick = async () => { const l = LINKS[b.dataset.link]; const ok = await copy(BASE + "#" + l.link); b.textContent = ok ? "Nakopya ✓" : BASE + "#" + l.link; }));
+  document.querySelectorAll("[data-link]").forEach((b) => (b.onclick = async () => { const l = LINKS[b.dataset.link], u = BASE + "#" + l.link, r = await shareOrCopy(u); b.textContent = r === "shared" ? "Naibahagi ✓" : r === "copied" ? "Nakopya ✓" : r === "cancel" ? "Link" : u; }));
   document.querySelectorAll("[data-msg]").forEach((b) => (b.onclick = async () => {
     const l = LINKS[b.dataset.msg];
     const A0 = ST.accounts[l.akey], fn = RT.title(l.name === A0.name && A0.first ? A0.first : RT.first(l.name));
     const t = "Magandang araw, " + fn + "! Ito ang sarili mong RT LENDING PASSBOOK. Dito mo makikita ang balanse at kasaysayan mo, at dito ka pipirma. Walang account na kailangan: i-tap lang ang link. Para sa iyo lang ito, huwag ibahagi.\n" + BASE + "#" + l.link;
-    const ok = await copy(t); b.textContent = ok ? "Nakopya ✓" : "Kopyahin";
-    if (!ok) { const ta = document.createElement("textarea"); ta.value = t; b.after(ta); ta.select(); }
+    const r = await shareOrCopy(t); b.textContent = r === "shared" ? "Naibahagi ✓" : r === "copied" ? "Nakopya ✓" : r === "cancel" ? "Mensahe" : "Kopyahin";
+    if (r === "fail") { const ta = document.createElement("textarea"); ta.value = t; b.after(ta); ta.select(); }
   }));
   document.querySelectorAll("[data-void]").forEach((b) => (b.onclick = async () => { ST.items[b.dataset.void].void = true; await draft(); main(); }));
   $("#ia").onchange = items;
@@ -2057,6 +2132,7 @@ function bind() {
     const text = await build();
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = "data.json"; document.body.appendChild(a); a.click(); a.remove();
     $("#dlm").textContent = "Na-download ang data.json (" + Math.round(text.length / 1024) + " KB). I-upload ito sa GitHub para ma-update ang lahat ng passbook.";
+    UNSAVED = false; tabMark();
   };
 }
 boot();
