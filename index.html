@@ -178,6 +178,7 @@ img.keep{display:block;width:100%;margin-top:10px;border:1px solid var(--line);b
 .vid small{display:block;font-weight:400;font-size:14px;color:var(--muted)}
 .vtt{margin:4px 0 10px;color:var(--navy)}
 .vp{display:block;width:100%;max-height:calc(var(--vh,84vh) - 170px);background:#000;border-radius:10px}
+.own3{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}.own3 th{font-size:12px;font-weight:700;color:var(--muted);text-align:right;padding:0 0 6px 10px}.own3 td{border-top:1px solid var(--line);padding:9px 0;vertical-align:top}.own3 td.n{text-align:right;white-space:nowrap;font-weight:700;padding-left:10px;color:var(--navy)}
 </style>
 </head>
 <body>
@@ -248,11 +249,17 @@ function ownHtml(P, tab) {
     (c ? rows([["Dues", P$(c.dues)], c.bint ? ["Bonus interest", P$(c.bint)] : null, c.arr ? ["ARREARS, surcharge at singil", P$(c.arr)] : null, c.fees ? ["Iba pang kita", P$(c.fees)] : null,
       ["Kabuuang pumasok", P$(c.inc), 1], c.pay ? ["Bayad sa mga investor", "− " + P$(c.pay)] : null, c.agent ? ["Taga-withdraw", "− " + P$(c.agent)] : null,
       c.add ? ["Dagdag na payout", "− " + P$(c.add)] : null, c.exp ? ["Gastos", "− " + P$(c.exp)] : null, ["Kita mo", P$(c.net), 1]]) : '<div class="empty">Wala pang INCOME sa Excel.</div>') + "</div></section>";
-  if (x) h += '<section class="band" style="padding-top:0"' + tab("kita") + '><h2>Kada sweldo, kung buo ang bayad</h2><div class="card">' +
-    '<div class="bigl">Kita mo kada sweldo</div><div class="big">' + P$(x.net) + "</div>" +
-    rows([["Dues ng mga borrower", P$(x.dues)], x.less ? ["December LESS", "− " + P$(x.less), 2] : null, ["Bayad sa mga investor", "− " + P$(x.payouts)],
-      x.agent ? ["Taga-withdraw (SWELDO)", "− " + P$(x.agent)] : null, ["Kita mo", P$(x.net), 1]]) +
-    '<div class="note">Kapag buo ang bayad ng lahat ng borrower. Dagdag pa rito ang bonus interest, surcharge at iba pang singil kapag pumasok.</div></div></section>';
+  if (x) { // R15:PERA everything here is worked out from the Excel numbers of the last save: nothing is typed by hand
+    const r = f.regular > 0 && x.dues > 0 ? Math.round((x.dues / f.regular) * 10000) / 10000 : 0.025, more = Math.round(r * (f.bonus || 0) * 100) / 100;
+    const sc = [["Ngayon", x.net]].concat(f.bonus > 0 ? [["Bayad na ang lahat ng MYB, YEB at iba pang bonus advance; regular na hulog na lang", x.net],
+      ["Kung ipapautang ulit ang " + P$(f.bonus) + " na maibabalik ng bonus advance", x.net + more]] : []);
+    h += '<section class="band" style="padding-top:0"' + tab("kita") + '><h2>Pera mo kada sweldo</h2><div class="card">' +
+      '<div class="bigl">Kita mo kada sweldo</div><div class="big">' + P$(x.net) + "</div>" +
+      rows([["Dues ng mga borrower", P$(x.dues)], x.less ? ["December LESS", "− " + P$(x.less), 2] : null, ["Bayad sa mga investor", "− " + P$(x.payouts)],
+        x.agent ? ["Taga-withdraw (SWELDO)", "− " + P$(x.agent)] : null, ["Kita mo", P$(x.net), 1]]) +
+      '<table class="own3"><tr><th></th><th>Kada sweldo</th><th>Kada buwan</th></tr>' + sc.map((v) => "<tr><td>" + E(v[0]) + '</td><td class="n">' + P$(v[1]) + '</td><td class="n">' + P$(v[1] * 2) + "</td></tr>").join("") + "</table>" +
+      '<div class="note">Kapag buo ang bayad ng lahat ng borrower. Kinakaltas agad sa simula ang interest ng MYB at YEB, kaya dagdag na kita ito tuwing bonus season at wala sa kada sweldo. Kusang nagbabago ang mga halagang ito tuwing UPDATE at I-SAVE SA GITHUB.</div></div></section>';
+  }
   const hs = (o.hist || []).filter((r) => r.inc || r.out || r.net).slice(0, 12);
   if (hs.length) h += '<section class="band" style="padding-top:0"' + tab("kita") + '><h2>Bawat sweldo</h2><div class="card">' +
     bars(hs.map((r) => ({ label: r.label.replace(/, \d{4}$/, ""), a: r.inc, b: r.net })), "Pumasok", "Kita mo") +
@@ -269,9 +276,9 @@ function ownHtml(P, tab) {
 }
 function ownGabay() {
   const ul = (t, a) => "<details><summary>" + E(t) + "</summary><ul>" + a.map((l) => "<li>" + E(l) + "</li>").join("") + "</ul></details>";
-  return ul("Saan galing ang mga numero", ["Galing ang lahat sa Excel: sa INCOME at sa OWNERSHIP.", "Nagbabago ito tuwing UPDATE at I-SAVE SA GITHUB sa RT Admin."]) +
+  return ul("Saan galing ang mga numero", ["Galing ang lahat sa Excel: sa INCOME at sa OWNERSHIP.", "Kusang nagbabago ang lahat ng numero tuwing UPDATE at I-SAVE SA GITHUB sa RT Admin. Walang tina-type nang mano-mano."]) +
     ul("KITA KO", ["Kita mo ngayong sweldo: ang pumasok na dues, bonus interest at singil, bawas ang bayad sa mga investor, sa taga-withdraw at ang gastos.",
-      "Kada sweldo, kung buo ang bayad: ang kita mo kapag nagbayad nang buo ang lahat ng borrower.", "Bawat sweldo: ang kita mo sa bawat payroll period. Nasa itaas ang pinakabago."]) +
+      "Pera mo kada sweldo: ang kita mo kada sweldo at kada buwan kapag buo ang bayad ng lahat ng borrower. Kasama ang kapag bayad na ang lahat ng bonus advance, at kung ipapautang mo ulit ang maibabalik nito.", "Bawat sweldo: ang kita mo sa bawat payroll period. Nasa itaas ang pinakabago."]) +
     ul("PONDO", ["Sa iyo: ang lahat ng pondo maliban sa puhunan ng mga investor.", "Kabuuang pondo: ang cash ngayon at ang utang ng mga borrower.", "Mga investor: puhunan, bahagi sa pondo at payout kada sweldo ng bawat isa."]) +
     ul("Ang link", ["Ikaw lang ang may link na ito. Nasa RT Admin ▸ PASSBOOK ▸ Passbook ko.", "Huwag itong ibigay kaninuman."]);
 }
@@ -469,6 +476,7 @@ function pbLines() {
     sec.querySelectorAll(".bigl").forEach((b) => out.push({ t: txt(b), amt: txt(b.nextElementSibling), bold: true }));
     sec.querySelectorAll(".card .chip").forEach((ch) => out.push({ t: txt(ch), dim: true }));
     sec.querySelectorAll(".rows .r").forEach((r) => { const sp = r.querySelectorAll("span"); out.push({ t: txt(sp[0]), amt: txt(sp[1]), bold: r.classList.contains("tot"), color: r.classList.contains("less") ? "#1E7B34" : "" }); });
+    sec.querySelectorAll("table.own3 tr").forEach((tr) => { const td = tr.querySelectorAll("td"); if (td.length === 3) out.push({ t: txt(td[0]), amt: txt(td[1]) + " · " + txt(td[2]) + " kada buwan" }); });
     sec.querySelectorAll(".payx").forEach((px) => Array.from(px.childNodes).filter((n) => n.nodeType === 3).forEach((n) => out.push({ t: n.textContent.trim(), dim: true })));
     sec.querySelectorAll(".bar").forEach((b) => out.push({ t: txt(b.querySelector("span")), sub: Array.from(b.querySelectorAll("[title]")).map((d) => d.getAttribute("title")).join(" · ") }));
     sec.querySelectorAll("button.item").forEach((b) => out.push({ t: txt(b.querySelector(".t")), sub: [txt(b.querySelector(".stampx")), txt(b.querySelector(".m"))].filter(Boolean).join(" · ") }));
