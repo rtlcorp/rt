@@ -239,6 +239,8 @@ function lockView() {
     ST.salt = salt; ST.verifier = ver;
     const kn = kasOld(); /* R17:OLDKAS */
     if (kn) { UNSAVED = true; MSG = "Nailagay na sa " + kn + " lumang kasunduan ang palugit at ang singil o bayad sa pondo mula sa ibang bank. Pindutin ang I-SAVE SA GITHUB."; await kasSave(); }
+    const nn = nameOld(); /* R21:NAME */
+    if (nn) { UNSAVED = true; MSG = (kn ? MSG.replace(" Pindutin ang I-SAVE SA GITHUB.", "") + " " : "") + ((ST.co && ST.co.name) || "RT LENDING CORP.") + " na ang pangalan sa " + nn + " lumang kasunduan. Pindutin ang I-SAVE SA GITHUB."; await kasSave(); }
     GH = null;
     const gk = RT.get("rt:admin:gh", null);
     if (gk && gk.salt === salt) { try { GH = await RT.open(AKEY, gk.box); } catch (_) {} }
@@ -486,6 +488,33 @@ function paidNone(X) {
   return n;
 }
 function kasSave() { return draft(); } // the login code has its own "draft" (the saved copy), so this one reaches the function
+/* R21:NAME (19 Dec 2026) her standing rule: her own name never stands in anything a borrower, an investor or the taga-withdraw
+   sees. The templates write the name of the business, but agreements made before that still carried the name of the Major Owner.
+   Once, at login, after an Excel read has given that name (OWNERSHIP): in every item, "kay <name>" becomes "sa <business>" and
+   the name alone becomes <business>. An agreement already accepted or signed gets a last line with the date; its status,
+   signatures and dates stay. The name itself is never written in this file. */
+function nameOld() {
+  const own = String((ST && ST.own && ST.own.name) || "").trim();
+  if (!ST || ST.nameOld || own.length < 5) return 0;
+  ST.nameOld = 1;
+  const co = (ST.co && ST.co.name) || "RT LENDING CORP.", now = Date.now(), t = new Date(now);
+  const today = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
+  const esc = own.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+  const cap = (m, w) => (/^[A-Z]/.test(m) ? w.charAt(0).toUpperCase() + w.slice(1) : w) + " " + co;
+  const kay = new RegExp("\\bkay\\s+" + esc, "gi"), ni = new RegExp("\\bni\\s+" + esc, "gi"), si = new RegExp("\\bsi\\s+" + esc, "gi"), any = new RegExp(esc, "gi");
+  const fix = (x) => { const y = String(x).replace(kay, (m) => cap(m, "sa")).replace(ni, (m) => cap(m, "ng")).replace(si, (m) => cap(m, "ang")).replace(any, co); return y === String(x) ? x : y.replace(/\.\.(?!\.)/g, "."); };
+  let n = 0;
+  for (const it of Object.values(ST.items || {})) {
+    if (!it) continue;
+    let hit = false;
+    if (Array.isArray(it.lines)) { const L = it.lines.map(fix); if (L.join("\n") !== it.lines.join("\n")) { it.lines = L; hit = true; } }
+    if (typeof it.title === "string" && fix(it.title) !== it.title) { it.title = fix(it.title); hit = true; }
+    if (!hit) continue;
+    if (Array.isArray(it.lines) && !it.void && RT.status(it, now, ST.days).code !== "PENDING") it.lines.push("Noong " + RT.dLabel(today) + ", ginawang " + co + " ang pangalan sa kasunduang ito.");
+    n++;
+  }
+  return n;
+}
 function kasunduan(A, X) {
   const s = X.set, extras = viewersOf(A.key).filter((x) => !x.holder);
   const m = { PANGALAN: A.name, CO: s.co, OWNER: s.co, PETSA: RT.dLabel(s.asof), ARAW: String(ST.days), RATE: pct(s.rate), RATE_BUWAN: pct(s.rate * 2), SUR: P$(s.sur), BLOCK: P$(s.block), LATE: String(s.late), GRACE: String(s.grace) };
