@@ -473,6 +473,18 @@ function kasOld() {
   }
   return n;
 }
+/* R18:NOPAY her word, 19 Dec 2026: "Hindi sila nagbayad", "Nag fund transfer sila kasi may IACCESS sila". The salary came in and
+   nothing was paid: a PAYROLL COLLECTION row of 0 on the day the salary came in. The Excel calls that AWAITING SALARY (nothing was
+   collected), so the passbook would say the salary is still awaited; it says "May kulang pa" instead. */
+function paidNone(X) {
+  let n = 0;
+  for (const A of Object.values(X.accts)) {
+    if (A.type !== "B" || !A.period || A.period.status !== "HINIHINTAY") continue;
+    if (!X.led.some((x) => x.id === A.id && x.type === "PAYROLL COLLECTION" && x.per === A.period.start && !(x.sal > 0.004))) continue;
+    A.period.status = "PARTIAL"; A.period.statusText = "May kulang pa"; n++;
+  }
+  return n;
+}
 function kasSave() { return draft(); } // the login code has its own "draft" (the saved copy), so this one reaches the function
 function kasunduan(A, X) {
   const s = X.set, extras = viewersOf(A.key).filter((x) => !x.holder);
@@ -2331,6 +2343,7 @@ function bind() {
     try {
       const bytes = new Uint8Array(await f.arrayBuffer());
       const X = readExcel(bytes);
+      paidNone(X); /* R18:NOPAY */
       SX.bytes = bytes; SX.book = null; SX.list = null; SX.files = {};
       let qr = null; try { SX.book = await bookOpen(bytes); qr = await payQrOf(SX.book); } catch (_) { qr = null; }
       if (qr) ST.payQr = qr; else delete ST.payQr; // R8:QR no QR on the slip of this Excel, no QR in the passbooks
