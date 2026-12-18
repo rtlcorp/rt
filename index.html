@@ -599,7 +599,8 @@ function render() {
       rows([["Sweldo na pumasok", p.salary > 0 ? P$(p.salary) : "wala pa"], ["Dues (" + A.ratePct + " ng utang)", P$(p.due)], p.bint ? ["Bonus interest", P$(p.bint)] : null,
             p.arr ? ["ARREARS, surcharge at extra singil", P$(p.arr)] : null, p.less > 0.004 ? ["December LESS", "− " + P$(p.less), 2] : null, ["Dapat ikaltas", P$(p.tdue), 1], ["Nakaltas", P$(p.coll)], p.kulang > 0.004 ? ["Kulang pa", P$(p.kulang)] : null]) +
       (p.kulang > 0.004 && (p.salary > 0.004 || p.coll > 0.004) && P.co.pay ? '<div class="payx">' + (P.co.grace > 0 ? "Bayaran ang Kulang pa sa loob ng " + graceDays(P) + " pagkatapos pumasok ang sweldo mo para walang surcharge." : "Bayaran ang Kulang pa bago matapos ang payroll period para walang surcharge.") + '<br>Pambayad: ' + E(P.co.pay) + "<br>Isulat sa notes: " + E(payRef(A)) + payBtn + "</div>" : "") +
-      (P.co.grace > 0 ? '<div class="note">Palugit: ' + E(graceDays(P)) + " pagkatapos pumasok ang sweldo para bayaran ang kulang. Lampas doon, may surcharge.</div>" : "") + "</div></section>";
+      "</div>" + (P.co.grace > 0 ? '<div class="card grace" style="margin-top:10px"><div class="bigl">Palugit</div><div style="font-weight:800;font-size:20px;line-height:1.3;color:var(--navy);margin-top:2px">' + E(graceDays(P)) + " pagkatapos pumasok ang sweldo</div>" +
+        '<div class="note">Para bayaran ang kulang. Lampas doon, may surcharge.</div></div>' : "") + "</section>";
     h += '<section class="band" id="balanse"' + tab("balanse") + '><h2>Balanse</h2><div class="card">' +
       rows([["Regular na utang", P$(A.principal)], ["Kaltas kada sweldo", P$(A.duePerPay)],
             ...A.bonuses.map((b) => [b.type + " · bayad ang dues hanggang " + RT.dLabel(b.paidThru), P$(b.left)]),
