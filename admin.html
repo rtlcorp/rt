@@ -96,6 +96,7 @@ section.k>h2::before,section.k>details>summary.big::before{content:"";display:in
 .kc{position:relative;display:flex;align-items:center;min-height:44px;padding:4px 6px 4px 8px;border:1px solid var(--line);border-left:6px solid var(--k);border-radius:10px;background:#fff;font:700 13px/1.15 Arial,sans-serif;color:var(--k);cursor:pointer;text-align:left;text-transform:uppercase;letter-spacing:.02em}
 .kc.on{background:var(--k);border-color:var(--k);color:#fff}
 .kc .n{position:absolute;top:-7px;right:-5px;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font:700 13px/22px Arial,sans-serif;text-align:center;padding:0 5px;letter-spacing:0}
+.ko{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:54px;padding:6px 12px;border:2px solid #0B6B3A;border-radius:10px;background:#0B6B3A;color:#fff;font:700 17px/1.15 Arial,sans-serif;text-transform:uppercase;letter-spacing:.03em;text-decoration:none;text-align:center;cursor:pointer}.ko.off{background:#fff;color:#0B6B3A;border-style:dashed;font-size:14px}
 .kc.unsaved::after{content:"";position:absolute;top:-5px;right:-4px;width:14px;height:14px;border-radius:50%;background:var(--red);border:2px solid #fff}
 #app.typing .kl{position:static}
 .tabs{min-height:calc(100vh - var(--mh,176px));min-height:calc(100dvh - var(--mh,176px))}
@@ -334,6 +335,11 @@ function ownRead(wb, accts) {
     own.exp = { dues: own.funds.dues, less, payouts, agent, net: own.funds.dues - less - payouts - agent };
   }
   return O || I ? own : null;
+}
+/* R22:OWNBTN a button on every tab to open her own passbook: the link is the one the Passbook tab card already holds */
+function ownBtn() {
+  if (ST.ownLink) return '<a class="ko" href="' + E(BASE + "#" + ST.ownLink) + '" target="_blank" rel="noopener">PASSBOOK KO · BUKSAN</a>';
+  return '<button type="button" class="ko off" data-goown="1">PASSBOOK KO · lalabas ang link pagkatapos ng I-SAVE SA GITHUB</button>';
 }
 function ownCard() {
   return '<div class="person own"><div><div class="nm">Passbook ko</div><div class="muted">' + (!ST.own ? "Basahin muna ang Excel sa UPDATE ▸ 1 · Excel, tapos I-SAVE SA GITHUB."
@@ -818,7 +824,7 @@ function main() {
   const n = { ask: open.length, app: Object.values(ST.apps).filter((p) => p.status !== "APRUBADO" && p.status !== "HINDI APRUBADO").length }; // R7: what waits for her, counted on its button
   let h = "";
   if (MSG) h += '<section><div class="note">' + E(MSG) + "</div></section>";
-  h += '<div id="tabtop"></div><nav class="kl" id="tabs">' + TABS.map((t) => '<button class="kc ' + t[1] + '" data-tab="' + t[0] + '">' + E(t[2]) + (n[t[0]] ? '<span class="n">' + n[t[0]] + "</span>" : "") + "</button>").join("") + '</nav><div class="tabs">';
+  h += '<div id="tabtop"></div><nav class="kl" id="tabs">' + ownBtn() + TABS.map((t) => '<button class="kc ' + t[1] + '" data-tab="' + t[0] + '">' + E(t[2]) + (n[t[0]] ? '<span class="n">' + n[t[0]] + "</span>" : "") + "</button>").join("") + '</nav><div class="tabs">';
   h += '<section class="k k-links" id="s-links"><details id="lkd"><summary class="big">Mga link at logo</summary>' + linksHTML() + "</details></section>";
   h += '<section class="k k-excel" id="s-excel"><h2>1 · Excel</h2><p class="muted">Piliin ang pinakabagong RT LENDING SYSTEM (pagkatapos i-save sa Excel). ' +
     (ST.excelAt ? "Huling basa: " + E(RT.stamp(ST.excelAt)) + " · as of " + E(RT.dLabel(ST.asof)) : "Wala pang nababasang Excel.") + "</p>" +
@@ -889,6 +895,7 @@ function tabMark() {
 }
 function kulayBind() {
   document.querySelectorAll("#tabs .kc").forEach((b) => { b.onclick = () => { TAB = b.dataset.tab; tabShow(true); }; });
+  document.querySelectorAll("[data-goown]").forEach((b) => { b.onclick = () => { TAB = "pb"; tabShow(true); }; }); /* R22:OWNBTN */
 }
 /* R12:XW funds that come in from another bank (not salary, not bonus): the borrower sees only the charge, the withdrawal agent sees only the pay; each number goes only into that person's locked passbook */
 const XW0 = { b: 300, w: 200 };
