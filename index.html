@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wGPZyYLKbL7QRxuHey7JJ1SGwKFcvXqRU2LC6GGEoCQ=' 'sha256-NOM9ony3BVhb7t1U/QEaRdf9MLRueRLf8md2VzvkFBg=' 'sha256-M3nhqjlgS980FfbK0OPAgnvdF8LJZeJTKTeCj6jErn0='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://docs.google.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wGPZyYLKbL7QRxuHey7JJ1SGwKFcvXqRU2LC6GGEoCQ=' 'sha256-NOM9ony3BVhb7t1U/QEaRdf9MLRueRLf8md2VzvkFBg=' 'sha256-yXFbO9yABcZ7ofMY1+EIINg01leF4n9wiDa1qf9iu1I='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://docs.google.com; base-uri 'none'; form-action 'none'">
 <script>
 /* PHONE SIZE: on a phone set to Chrome's "Desktop site", the page is laid out 980 px wide and shrunk to fit, so everything looks tiny.
    On a touch screen, when the page is laid out wider than the screen itself, zoom it back to the screen's own width (normal phones: no change). */
@@ -167,7 +167,7 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 .qr p{margin:0 0 6px}
 ol.how{margin:14px 0 0;padding:0 0 0 24px}
 ol.how li{margin:8px 0}
-img.keep{display:block;width:100%;margin-top:10px;border:1px solid var(--rule);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+img.keep{display:block;width:100%;height:auto;margin-top:10px;border:1px solid var(--rule);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 @media print{body *{display:none!important}body:after{content:"Hindi puwedeng i-print ang passbook.";display:block;padding:40px;font:20px Arial}}
 .vids{margin:0 0 20px}
 .vids>p:first-child{margin:0;font-weight:700}
@@ -776,7 +776,7 @@ async function slipRead(P) {
       else if (o[0] === "=") { if (o[1] === "fillStyle") c.fill = o[2]; else if (o[1] === "font") c.font = o[2]; else if (o[1] === "textAlign") c.al = o[2]; }
       else if (o[0] === "rect") rect = [o[1], o[2]]; else if (o[0] === "clip") { c.box = rect; id++; }
       else if (o[0] === "fillText" && c.box && String(o[1]).trim()) {
-        const last = cells[cells.length - 1]; if (last && last.id === id) { last.t += " " + o[1]; continue; }
+        const last = cells[cells.length - 1]; if (last && last.id === id) { if (o[2] !== last.x) last.chart = 1; last.t += " " + o[1]; continue; } // the lines of one cell stand under each other; words beside each other in one box are a chart
         const n = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c.fill), lum = n ? parseInt(n[1], 16) + parseInt(n[2], 16) + parseInt(n[3], 16) : 0;
         cells.push({ id, t: String(o[1]).trim(), x: o[2], y: Math.round(c.box[1]), al: c.al, bold: /bold/.test(c.font), px: parseFloat((/([\d.]+)px/.exec(c.font) || [])[1]) || 12, head: lum > 690 });
       }
@@ -791,7 +791,14 @@ async function slipRead(P) {
 function slipPhone(lines, i, A) {
   const up = (s) => String(s).replace(/\s+/g, " ").trim().toUpperCase(), me = up(A.name), big = Math.max(...lines.flat().map((k) => k.px)); let h = "", tb = "", open = false;
   const shut = () => { if (tb) { h += "<table>" + tb + "</table>"; tb = ""; } };
+  const M = (n) => "₱" + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), hist = A.graph || [];
   lines.forEach((l) => {
+    if (l.some((k) => k.chart)) { // the chart of the slip is rows on a phone, one payday to a row
+      shut(); l = l.filter((k) => !k.chart);
+      if (hist.length) h += "<table><tr><th></th><th>Due</th><th>Deducted</th></tr>" + hist.map((g) => "<tr><td>" + E(g.label) + "</td><td>" + M(g.dapat) + "</td><td>" + M(g.nakaltas) + "</td></tr>").join("") + "</table>";
+      else h = h.replace(/<h3>[^<]*<\/h3>$/, "");
+      if (!l.length) return;
+    }
     if (l.some((k) => up(k.t) === me) && l.length < 3) return; // the name stands at the top of the page already
     if (l[0].head && !l.slice(1).some((k) => /₱|\d\.\d\d/.test(k.t))) { shut(); open = true; h += "<h3>" + E(l[0].t) + "</h3>"; if (l.length > 1) tb = "<tr><th></th>" + l.slice(1).map((k) => "<th>" + E(k.t) + "</th>").join("") + "</tr>"; return; }
     if (l.length > 2) { tb += "<tr>" + l.map((k) => "<td>" + E(k.t) + "</td>").join("") + "</tr>"; return; }
