@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wGPZyYLKbL7QRxuHey7JJ1SGwKFcvXqRU2LC6GGEoCQ=' 'sha256-NOM9ony3BVhb7t1U/QEaRdf9MLRueRLf8md2VzvkFBg=' 'sha256-DU+PL0U7uQy2Xs6vgSIUTaWGw8lbgdgtO43ciq2QHoQ='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' data: https://api.github.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <script>
 /* PHONE SIZE: on a phone set to Chrome's "Desktop site", the page is laid out 980 px wide and shrunk to fit, so everything looks tiny.
    On a touch screen, when the page is laid out wider than the screen itself, zoom it back to the screen's own width (normal phones: no change). */
@@ -26,103 +27,287 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
-/* VOICE: the lender's back office, direct and calm
-   IDEA: the passbook issuing desk: one counter, steps in order, stamps for each status
-   PICTURE: the alert counter and the people list
-   COLOUR and TYPE: RT navy and gold on paper, Arial
-   LAYOUT: one column up to 760px: password, then the menu that stays at the top (UPDATE, PASSBOOK, TANONG, PIPIRMAHAN, SLIP, SULAT, LOAN APP, SCRATCH, LINK AT LOGO), one part at a time */
-:root{--navy:#0B2550;--gold:#B8873F;--gold2:#8C6424;--paper:#FFFDF8;--cream:#F6EFDF;--line:#E6DCC6;--ink:#1B2333;--muted:#5B6475;--green:#1E7B34;--red:#B42318;--amber:#9A4A00}
+/* RT Admin: the counter of the lender. White room, one ink (the navy of the name on the logo), the gold of its letters.
+   The first screen is a list of tools; each tool is one screen with BACK at the top left. Red is only for what waits past its day. */
+:root{--ink:#0B2550;--soft:#46587A;--gold:#B8873F;--rule:#DDD6C6;--late:#B42318}
 *{box-sizing:border-box;min-width:0}
-html{background:#E9E2D2}
-body{margin:0;color:var(--ink);font:16px/1.5 Arial,"Helvetica Neue",Roboto,sans-serif;overflow-x:clip}
-.wrap{max-width:760px;margin:0 auto;background:var(--paper);min-height:100vh}
-header{background:var(--navy);color:#fff;padding:22px 18px}
-header b{color:#D9B26A;font-size:14px;letter-spacing:.05em}
-header h1{margin:6px 0 0;font:700 30px/1.1 Georgia,serif}
-section{padding:18px;border-bottom:1px solid var(--line)}
-h2{font:700 15px Arial;color:var(--gold2);letter-spacing:.05em;margin:0 0 10px;text-transform:uppercase}
+html{background:#fff}
+body{margin:0;color:var(--ink);background:#fff;font:16px/1.5 Arial,"Helvetica Neue",Roboto,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+.wrap{max-width:760px;margin:0 auto;background:#fff;min-height:100vh}
+header{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:3px double var(--gold)}
+header img{flex:none;width:48px;height:48px;border-radius:50%}
+header div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
+header b{font-size:17px}header h1{margin:0;font:400 16px/1.4 Arial,sans-serif;color:var(--soft)}
+section{padding:18px}
+h2{font:700 20px/1.3 Georgia,"Times New Roman",serif;margin:0 0 10px}
 p{margin:6px 0}
-.muted{color:var(--muted);font-size:14px}
-input[type=text],input[type=password],input[type=number],textarea,select{width:100%;font:16px Arial;padding:11px 12px;border:2px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
-textarea{min-height:90px}
-label{display:block;margin:10px 0 4px;font-weight:700;font-size:15px}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:9px;border:0;font:700 16px Arial;cursor:pointer;margin:8px 8px 0 0}
-.pri{background:var(--navy);color:#fff}.sec{background:#fff;color:var(--navy);border:2px solid var(--navy)}.lite{background:var(--cream);color:var(--navy)}.gold{background:var(--gold);color:#fff}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-a.btn{text-decoration:none}
+.muted{color:var(--soft);font-size:15px;overflow-wrap:anywhere}
+input[type=text],input[type=password],input[type=number],input[type=date],textarea,select{width:100%;min-height:50px;font:16px Arial,sans-serif;padding:11px 12px;border:2px solid var(--soft);border-radius:0;background:#fff;color:var(--ink)}
+input:disabled{color:var(--soft);border-color:var(--rule)}
+input[type=checkbox]{width:26px;height:26px;flex:none;margin:0;accent-color:var(--ink)}
+textarea{min-height:90px;line-height:1.45}
+label{display:block;margin:14px 0 4px;font-weight:700;font-size:16px}
+label:has(>input[type=checkbox]){display:flex;align-items:center;gap:12px;min-height:48px;margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:6px 16px;border:2px solid var(--ink);border-radius:0;font:700 16px/1.25 Arial,sans-serif;text-align:center;text-decoration:none;cursor:pointer;margin:10px 10px 0 0}
+.pri,.gold{background:var(--ink);color:#fff}.gold{border-bottom:4px solid var(--gold)}
+.sec,.lite{background:#fff;color:var(--ink)}.lite{border-color:var(--gold)}
+.btn:disabled{background:#fff;color:var(--soft);border-color:var(--rule);cursor:not-allowed}
 .full{width:100%;margin-right:0}
-.box{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0}
-.ok{color:var(--green);font-weight:700}.bad{color:var(--red);font-weight:700}.wait{color:var(--amber);font-weight:700}
-.chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;margin:2px 4px 2px 0}
-.c-SIGNED{background:#E3F4E6;color:var(--green)}.c-DEEMED{background:#F6EFDF;color:var(--gold2)}.c-PENDING{background:#FDE8E6;color:var(--red)}.c-CONCERN{background:#FFF0D9;color:var(--amber)}.c-VOID{background:#EEE;color:#666}
-.person{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:12px 0;border-top:1px dashed var(--line)}
-.person .nm{font-weight:700}
-.person.own{border:2px solid var(--gold,#B8873F);border-radius:14px;padding:12px;margin:6px 0 10px}
-.row{display:flex;flex-wrap:wrap;gap:0} .slg{font:700 13px Arial;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:16px 0 2px} .slr{border-top:1px dashed var(--line);padding:10px 0 4px} .sln{display:flex;flex-direction:column;gap:2px;font-size:17px} .slb{display:flex;flex-wrap:wrap}.slb .btn{flex:1 1 150px}
-.alertc{background:#FFF8EC;border:2px solid var(--amber);border-radius:10px;padding:14px;margin:10px 0}
-.itm{padding:10px 0;border-top:1px dashed var(--line)}
-.sig{height:70px;width:210px;background:#fff;border:1px solid var(--line);border-radius:6px;display:inline-block;vertical-align:middle}
-details{margin:8px 0}
-summary{cursor:pointer;font-weight:700;color:var(--navy);min-height:40px;display:flex;align-items:center}
+.ok,.bad,.wait{font-weight:700;color:var(--ink)}
+.bad{border-left:4px solid var(--ink);padding-left:8px}
+.wait{border-left:4px solid var(--gold);padding-left:8px}
+.late{color:var(--late)!important}
+.chip{font-weight:700;margin-right:10px}
+.row{display:flex;flex-wrap:wrap}
+.slg{font:700 17px/1.3 Georgia,"Times New Roman",serif;margin:22px 0 4px}
+.slb{display:flex;flex-wrap:wrap}.slb .btn{flex:1 1 150px}
+.alertc,.itm{padding:12px 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.alertc:last-child,.itm:last-child{border-bottom:0}
+.sig{height:70px;width:210px;background:#fff;border:1px solid var(--rule);display:inline-block;vertical-align:middle}
+details{margin:12px 0}
+summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;align-items:center;gap:10px}
+summary:after{content:"+";margin-left:auto;font-size:24px;font-weight:400;color:var(--gold)}
+details[open]>summary:after{content:"\2212"}
 .lock{max-width:460px}
-.note{background:#EEF2F9;border-radius:8px;padding:10px 12px;font-size:14px;margin:8px 0}
-summary.big{font:700 15px Arial;color:var(--gold2);letter-spacing:.05em;text-transform:uppercase;min-height:44px}
-.lkg{font:700 13px Arial;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:16px 0 0}
-.lk{display:flex;width:100%;justify-content:flex-start;text-align:left;margin:8px 0 0;padding:10px 16px;line-height:1.3;text-decoration:none}
-.lgs{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 2px}.lgs img{height:92px;width:auto;max-width:100%;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px}
-button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-
-/* COLOUR CODE (R2): one accent per working section; its links wear the same colour */
-section.k{box-shadow:inset 6px 0 0 var(--k)}
-section.k>h2,section.k>details>summary.big{color:var(--k)}
-section.k>h2::before,section.k>details>summary.big::before{content:"";display:inline-block;flex:none;width:14px;height:14px;border-radius:4px;background:var(--k);margin-right:10px;vertical-align:-2px}
-.k-links{--k:#B8873F}.k-excel{--k:#1E7B34}.k-slip{--k:#0F766E}.k-forms{--k:#673AB7}.k-gh{--k:#24292F}
-.k-sulat{--k:#9D174D}
-.k-app{--k:#1F5FAE}
-.k-scr{--k:#D35400}
-.xsr{display:flex;align-items:center;gap:8px;margin:6px 0}.xsr input{width:104px;min-height:48px;font:18px Arial,sans-serif;padding:6px 10px;border:2px solid var(--line);border-radius:8px}.xsr input[data-xa]{flex:1;min-width:0;width:auto}.xsr input[data-xn]{width:84px;flex:none}.xsonoff{border-radius:8px;padding:10px 12px;font-size:16px;margin:10px 0 6px}.xsonoff.on{background:#E3F4E8;color:#14532D}.xsonoff.off{background:#EEF0F4;color:#3D4555}.xsr .btn{width:auto;min-height:44px;margin:0;padding:0 14px}
-.xsw{display:flex;align-items:center;gap:10px;font-weight:400;margin:6px 0;min-height:40px}.xsw input{width:24px;height:24px;flex:none}.xsw small{color:var(--muted)}
-.xsc{display:inline-block;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:700;background:#EEF0F4;color:#5B6475;margin-top:6px}.xsc.ok{background:#E3F4E6;color:#1E7B34}
-.xso{position:fixed;inset:0;background:rgba(15,20,26,.88);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow-y:auto;z-index:50}.xsp{background:#fff;border-radius:24px;padding:20px;width:100%;max-width:360px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
-.lr{border:1px solid var(--line);border-left:6px solid var(--k);border-radius:10px;padding:12px 14px;margin:10px 0;background:#fff}
-.lr .nm{font-weight:700}.lr .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.lr .row .btn{flex:1 1 140px;margin:0}
-.lr textarea{min-height:200px}.apk{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px;margin:8px 0}.apk b{font-weight:700;color:var(--muted)}
-.xv{background:#F4F7FB;border-radius:8px;padding:10px 12px;font-size:15px;margin-top:8px}.xv p{margin:4px 0}
-.lkg.g-drive{color:#1A73E8}.lkg.g-forms{color:#673AB7}.lkg.g-gh{color:#24292F}.lkg.g-rt{color:#0B2550}.lkg.g-logo{color:#B8873F}
-.lk.g-drive{border-left:6px solid #1A73E8}.lk.g-forms{border-left:6px solid #673AB7}.lk.g-gh{border-left:6px solid #24292F}.lk.g-rt{border-left:6px solid #0B2550}
-.k-forms a.btn.lite{border-left:6px solid #673AB7}
-/* TABS (R7): the menu stays at the top of the screen; one part shows at a time, right under it */
-.kl{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px 12px;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 3px 8px rgba(11,37,80,.08)}
-.kc{position:relative;display:flex;align-items:center;min-height:44px;padding:4px 6px 4px 8px;border:1px solid var(--line);border-left:6px solid var(--k);border-radius:10px;background:#fff;font:700 13px/1.15 Arial,sans-serif;color:var(--k);cursor:pointer;text-align:left;text-transform:uppercase;letter-spacing:.02em}
-.kc.on{background:var(--k);border-color:var(--k);color:#fff}
-.kc .n{position:absolute;top:-7px;right:-5px;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font:700 13px/22px Arial,sans-serif;text-align:center;padding:0 5px;letter-spacing:0}
-.ko{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:54px;padding:6px 12px;border:2px solid #0B6B3A;border-radius:10px;background:#0B6B3A;color:#fff;font:700 17px/1.15 Arial,sans-serif;text-transform:uppercase;letter-spacing:.03em;text-decoration:none;text-align:center;cursor:pointer}.ko.off{background:#fff;color:#0B6B3A;border-style:dashed;font-size:14px}
-.kc.unsaved::after{content:"";position:absolute;top:-5px;right:-4px;width:14px;height:14px;border-radius:50%;background:var(--red);border:2px solid #fff}
-#app.typing .kl{position:static}
-.tabs{min-height:calc(100vh - var(--mh,176px));min-height:calc(100dvh - var(--mh,176px))}
-.tabs>section[hidden]{display:none}
-.tabs>section{scroll-margin-top:calc(var(--mh,176px) + 4px)}
-.k-pb{--k:#0B2550}.k-ask{--k:#B42318}.k-items{--k:#5E6B1F}
+.note{border-left:4px solid var(--gold);padding:4px 0 4px 12px;font-size:16px;margin:0}
+.lkg{font:700 17px/1.3 Georgia,"Times New Roman",serif;margin:24px 0 0}
+.lk{display:flex;width:100%;justify-content:flex-start;text-align:left;margin:0;padding:10px 0;border:0;border-bottom:1px solid var(--rule)}
+.lgs{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 2px}.lgs img{height:92px;width:auto;max-width:100%;border:1px solid var(--rule);padding:6px}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+/* the first screen */
+.kl{padding:4px 18px 24px}
+.kc{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 0;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;color:var(--ink);font:700 17px/1.3 Arial,sans-serif;text-align:left;text-transform:uppercase;text-decoration:none;cursor:pointer}
+.kc:after{content:"";flex:none;width:9px;height:9px;margin:0 4px 0 auto;border:solid var(--gold);border-width:2.5px 2.5px 0 0;transform:rotate(45deg)}
+.kc .n{margin-left:auto;font-weight:400;font-size:16px;text-transform:none}.kc:has(.n):after{margin-left:0}
+.kc small{display:block;font-size:15px;font-weight:400;text-transform:none;color:var(--soft)}
+.kc.unsaved span:first-child:after,.st.unsaved button span:first-child:after{content:"";display:inline-block;width:11px;height:11px;margin-left:10px;border-radius:50%;background:var(--gold)}
+.kf{display:flex;gap:10px;margin-top:18px}
+.bar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:6px;min-height:58px;padding:4px 10px;background:#fff;border-bottom:1px solid var(--rule)}
+.bar button{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 8px;border:0;background:none;color:var(--ink);font:700 16px Arial,sans-serif;cursor:pointer}
+.bar button:first-child:before{content:"";width:10px;height:10px;border:solid var(--gold);border-width:0 0 2.5px 2.5px;transform:rotate(45deg)}
+.bar b{flex:1;font:700 18px/1.2 Georgia,"Times New Roman",serif;text-transform:uppercase;text-align:right;padding-right:8px}
+.bar #upk{border-bottom:3px solid var(--gold)}
+#app.typing .bar{position:static}
+#tabtop{height:0}
+/* VIDEO and PAANO of a tool */
+.tl{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+.sk{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;border:2px solid var(--gold);background:#fff;color:var(--ink);font:700 15px Arial,sans-serif;text-decoration:none;cursor:pointer}
+.sk[aria-expanded=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.pat{flex:1 1 100%;font-size:16px}.pat p{margin:4px 0 10px}
+/* the three steps of UPDATE */
+.st{margin:0;border-bottom:1px solid var(--rule)}
+.st button{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 0;border:0;background:none;color:var(--ink);font:700 18px/1.3 Arial,sans-serif;text-transform:uppercase;text-align:left;cursor:pointer}
+.st .ck{margin-left:auto;font-size:22px;color:var(--gold)}
+.stp{padding-top:0;padding-bottom:0}.stp:not(.shut){padding-bottom:22px}.stp:not(.shut)>.st{border-bottom-color:var(--gold);margin-bottom:14px}
+.stp.shut>*:not(.st):not(.upw){display:none!important}
+.stp:not(.shut)>.upw{display:none}
+/* a person, once in a list */
+.pr{border-bottom:1px solid var(--rule)}
+.prh{display:flex;align-items:center;gap:4px 12px;width:100%;min-height:58px;padding:8px 0;border:0;background:none;color:var(--ink);font:16px/1.3 Arial,sans-serif;text-align:left;cursor:pointer}
+.prh .nm{flex:1 1 auto;font-weight:700;overflow-wrap:anywhere}.prh .no{flex:none;color:var(--soft)}.prh .n{flex:none;font-weight:700;border-bottom:3px solid var(--gold)}.prh .n.late{border-color:var(--late)}
+.prh[aria-expanded=true]{border-bottom:2px solid var(--gold)}
+.prb{padding:8px 0 18px}
+.apk{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:16px;margin:8px 0;overflow-wrap:anywhere}.apk b{font-weight:400;color:var(--soft)}
+.xv{border-left:4px solid var(--gold);padding:2px 0 2px 12px;font-size:16px;margin-top:10px}.xv p{margin:4px 0}
+.nm{font-weight:700}
+.xsr{display:flex;align-items:center;gap:8px;margin:8px 0}.xsr input[data-xa]{flex:1;width:auto}.xsr input[data-xn]{width:84px;flex:none}.xsr .btn{width:auto;margin:0;padding:0 14px}
+.xsonoff{border-left:4px solid var(--gold);padding:4px 0 4px 12px;margin:10px 0 6px}.xsonoff.off{border-color:var(--rule)}
+.xsw{font-weight:400}.xsw small{font-size:15px;color:var(--soft)}
+.xsk{border-bottom:1px solid var(--rule);padding:4px 0}.xsk>div,.xsk>p{margin:0 0 6px 38px}.xsk>.xsw~.xsw{margin-left:38px}.xsk p:empty{display:none}
+.xso,.ov{position:fixed;inset:0;background:rgba(11,37,80,.75);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow-y:auto;z-index:50}
+.xsp{background:#fff;padding:20px;width:100%;max-width:360px;border-top:4px solid var(--gold)}
+.ovp{background:#fff;width:100%;max-width:680px;border-top:4px solid var(--gold);padding:8px 18px 20px}
+.ovp .top{display:flex;justify-content:space-between;align-items:center;gap:10px}.ovp video{display:block;width:100%;max-height:72vh;background:#000;margin-top:10px}
 .qrp{display:flex;align-items:center;gap:12px}
-.qrp img{flex:none;width:84px;height:84px;padding:4px;background:#fff;border:1px solid var(--line);border-radius:6px;image-rendering:pixelated}
-input[type=file]{display:block;width:100%;margin:8px 0 0;font:16px Arial,sans-serif;color:var(--muted)}
-input[type=file]::file-selector-button{min-height:48px;padding:0 18px;margin:0 10px 0 0;border:0;border-radius:9px;background:var(--navy);color:#fff;font:700 16px Arial,sans-serif;cursor:pointer}
-.k-gh details.up>summary{background:#24292F;color:#fff;border-radius:9px;padding:0 16px;min-height:48px;margin-top:10px}
-.rm .rmc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:#fff}
-.rm h3{margin:0 0 2px;font-size:17px;color:var(--navy)}
+.qrp img{flex:none;width:84px;height:84px;padding:4px;border:1px solid var(--rule);image-rendering:pixelated}
+input[type=file]{display:block;width:100%;margin:12px 0 0;font:16px Arial,sans-serif;color:var(--soft)}
+input[type=file]::file-selector-button{min-height:54px;padding:0 18px;margin:0 12px 0 0;border:0;border-bottom:4px solid var(--gold);border-radius:0;background:var(--ink);color:#fff;font:700 16px Arial,sans-serif;cursor:pointer}
+.rm .rmc{padding:12px 0;border-bottom:1px solid var(--rule)}
+.rm h3{margin:0 0 2px;font-size:17px}
 .rm .rmn:empty{display:none}
-.rm textarea{width:100%;min-height:170px;field-sizing:content;font:16px/1.4 Arial,sans-serif}
-.rm>summary{background:var(--cream);border:1px solid var(--line);border-radius:10px;padding:0 14px;min-height:52px}
-.rm>summary:after{content:"\25B8";margin-left:auto;font-size:20px}
-.rm[open]>summary:after{content:"\25BE"}
+.rm textarea{min-height:170px;field-sizing:content}
 </style>
+<script>
+window.KXGUARD = { leave: true };
+/* kxguard.js
+   The page shows nothing while a capture key is down or the window is left.
+   Put it in the top page. It finds the frames of the same site by itself.
+   window.KXGUARD = { leave: false } keeps the page on when the window is left. */
+(function () {
+  'use strict';
+  // In a frame of the same site there is nothing to do: the top page does it.
+  try { if (window.top !== window && window.top.document) return; } catch (e) {}
+  if (window.kxguardOn) return;
+  window.kxguardOn = true;
+
+  var WAIT = 700;    // the page comes back this long after all is calm
+  var LOST = 10;     // waits with no word from a plain key: its keyup was lost
+  var MODS = ['meta', 'control', 'shift', 'alt'];
+  var CSS = '@media screen{html.kxblank,html.kxblank *{visibility:hidden!important}}';
+  var on = false, held = {}, timer = 0, silent = 0, seen = null;
+
+  // An error in here must never reach the page.
+  function safe(fn) {
+    return function (e) { try { fn(e); } catch (x) {} };
+  }
+
+  function leave() {
+    var g = window.KXGUARD;
+    return !(g && g.leave === false);
+  }
+  // The device's own picker of a date, a time, a file or a list takes the focus too: nobody has left.
+  function picking() {
+    var a = document.activeElement;
+    try { while (a && a.tagName === 'IFRAME' && a.contentDocument) a = a.contentDocument.activeElement; } catch (e) {}
+    return !!a && (a.tagName === 'SELECT' || (a.tagName === 'INPUT' && /^(date|time|month|week|datetime-local|file|color)$/.test(a.type)));
+  }
+  function away() { return document.hidden || (!document.hasFocus() && !picking()); }
+  function calm() { return !Object.keys(held).length && !(leave() && away()); }
+
+  // Puts the page as "on" says: one style in the head, one class on html.
+  function put() {
+    var s = document.getElementById('kxguard');
+    if (!s) {
+      s = document.createElement('style');
+      s.id = 'kxguard';
+      s.textContent = CSS;
+      (document.head || document.documentElement).appendChild(s);
+    }
+    var c = document.documentElement.classList;
+    if (c.contains('kxblank') !== on) c.toggle('kxblank', on);
+  }
+  function hide() {
+    on = true;
+    put();
+    count();
+  }
+
+  // The wait starts again at each call. It must be calm at both ends of it.
+  // While the page is blank this never stops, so a lost event cannot hold it.
+  function count() {
+    clearTimeout(timer);
+    if (!on) return;
+    var was = calm();
+    timer = setTimeout(safe(function () {
+      if (was && calm()) { on = false; put(); return; }
+      if (++silent >= LOST && !MODS.some(function (m) { return held[m]; })) held = {};
+      count();
+    }), WAIT);
+  }
+
+  function name(e) {
+    var k = String(e.key || '').toLowerCase(), c = String(e.code || '').toLowerCase();
+    if (k === 'os' || /^(meta|os)(left|right)$/.test(c)) return 'meta';
+    if (k === 'printscreen' || c === 'printscreen') return 'printscreen';
+    return MODS.indexOf(k) < 0 ? c || k : k;
+  }
+  // The event itself says if Ctrl, Shift, Alt or Command is down.
+  function flags(e) {
+    MODS.forEach(function (m) {
+      if (e[m === 'control' ? 'ctrlKey' : m + 'Key']) held[m] = 1;
+      else delete held[m];
+    });
+  }
+
+  var down = safe(function (e) {
+    var n = name(e);
+    silent = 0;
+    flags(e);
+    if (!/lock$/.test(n)) held[n] = 1;
+    if (held.meta || held.printscreen || (held.control && held.shift)) hide();
+    else count();
+  });
+  var up = safe(function (e) {
+    var n = name(e);
+    silent = 0;
+    delete held[n];
+    flags(e);
+    // With Command down, the keyup of another key may never come.
+    if (n === 'meta') held = {};
+    if (n === 'printscreen') { hide(); wipe(); }
+    else count();
+  });
+  // A pointer that says no such key is down frees a key whose keyup was lost.
+  var move = safe(function (e) {
+    if (!on || !Object.keys(held).length) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    held = {};
+    count();
+  });
+
+  function wipe() {
+    try {
+      var p = navigator.clipboard.writeText('');
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+
+  // Blur and focus of any window here. The page is asked a turn later:
+  // when the focus only went into a frame of the page, nobody has left,
+  // and the keys that are down still speak to us.
+  function look() {
+    if (away()) {
+      held = {};
+      if (leave()) { hide(); return; }
+    }
+    count();
+  }
+  var turn = safe(function () { setTimeout(safe(look), 0); });
+
+  // The same function is never added twice to one window or one frame,
+  // so this may run on them again and again.
+  function wire(w) {
+    var d = w.document;
+    w.addEventListener('keydown', down, true);
+    w.addEventListener('keyup', up, true);
+    w.addEventListener('pointermove', move, true);
+    w.addEventListener('pointerdown', move, true);
+    w.addEventListener('blur', turn);
+    w.addEventListener('focus', turn);
+    if (seen) seen.observe(d, { childList: true, subtree: true });
+    find(d);
+  }
+  function find(node) {
+    if (node.tagName === 'IFRAME') hook(node);
+    else if (node.getElementsByTagName) [].forEach.call(node.getElementsByTagName('iframe'), hook);
+  }
+  // A frame has a new document at each load. Another site's frame throws.
+  function hook(f) {
+    try {
+      f.addEventListener('load', loaded);
+      if (f.contentDocument) wire(f.contentWindow);
+    } catch (e) {}
+  }
+  function loaded(e) { hook(e.currentTarget); }
+
+  try {
+    if (!window.KXGUARD) window.KXGUARD = { leave: true };
+    // A page saved while blank opens with the class: take it off.
+    put();
+    if (window.MutationObserver) {
+      seen = new MutationObserver(safe(function (list) {
+        list.forEach(function (m) {
+          if (m.type === 'attributes') put();
+          else [].forEach.call(m.addedNodes, find);
+        });
+      }));
+      // The page may write its own classes on html: ours stays right.
+      seen.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    }
+    document.addEventListener('visibilitychange', safe(look));
+    wire(window);
+  } catch (e) {}
+})();
+</script>
+<!-- RT 2026-12-30 -->
 </head>
 <body>
 <div class="wrap">
-<header><b>RT LENDING CORP.</b><h1>Passbook · Admin</h1></header>
+<header><img src="icon.png" alt=""><div><b>RT LENDING CORP.</b><h1>Passbook · Admin</h1></div></header>
 <div id="app"><section><p>Binubuksan…</p></section></div>
 </div>
-<script src="core.js?v=2026-12-12"></script>
+<script src="core.js?v=2026-12-30"></script>
 <script src="xlsx.mini.min.js"></script>
 <script>
 {
@@ -134,11 +319,11 @@ const GH_REPO = (() => { const o = location.hostname.split(".")[0], r = location
 const GH_OWNER = GH_REPO.split("/")[0];
 const GH_NEW = "https://github.com/settings/personal-access-tokens/new?name=RT+Admin&description=Pag-save+ng+RT+Admin+sa+GitHub&target_name=" + GH_OWNER + "&expires_in=366&contents=write";
 const SITE_FILES = ["admin.html", "index.html", "core.js", "xlsx.mini.min.js", "manifest.json", "icon.png", "robots.txt", "README.md",
-  "RT PASSBOOK DEMO BORROWER.mp4", "RT PASSBOOK DEMO INVESTOR.mp4", "RT PASSBOOK DEMO TAGA-WITHDRAW.mp4", "RT LOAN APPLICATION.mp4", "RT MYSTERY SCRATCH.mp4"]; // R10:VIDEO the borrower-side videos of RT VIDEOS IPAPADALA only; never the RT ADMIN videos
+  "RT LENDING CORP.mp4", "RT PASSBOOK DEMO BORROWER.mp4", "RT PASSBOOK DEMO INVESTOR.mp4", "RT PASSBOOK DEMO TAGA-WITHDRAW.mp4", "RT LOAN APPLICATION.mp4", "RT MYSTERY SCRATCH.mp4"]; // R10:VIDEO the borrower-side videos of RT VIDEOS IPAPADALA only; never the RT ADMIN videos
 let GH = null; // { token, at }: only on this phone, locked with the admin password
 let D = null, MASTER = null, AKEY = null, ST = null, LINKS = {}, MSG = "";
 let HERE = null; // R5:HERE a result shown right under what was tapped
-let TAB = "up", UNSAVED = false; // R7:TABS the part on screen, and whether a change still waits for I-SAVE SA GITHUB
+let TAB = "home", UNSAVED = false; // R7:TABS the part on screen, and whether a change still waits for I-SAVE SA GITHUB
 
 /* R13:KAS the charge and the pay for funds from another bank, in the borrower and taga-withdraw agreements; each sees only their own amount */
 const XW_LINE = {
@@ -205,8 +390,13 @@ async function verifierOf() { return RT.b64u(await RT.sha(await hmac(MASTER, "ve
 
 /* ---------- start ---------- */
 async function boot() {
-  try { const r = await fetch("data.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) D = await r.json(); } catch (_) {}
+  let none = false; // no file yet: the first day of the site
+  try { const r = await fetch("data.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) D = await r.json(); else none = r.status === 404; } catch (_) {}
   if (!window.crypto || !crypto.subtle) { app.innerHTML = "<section><p class=bad>Kailangang buksan ang page na ito sa https.</p></section>"; return; }
+  if (!D && !none) { // no internet, or an answer cut short: nothing opens, so a new password never goes over a good file
+    app.innerHTML = '<section class="lock"><h2>Wala pang datos.</h2><p class="muted">Subukan ulit mamaya.</p></section>';
+    window.addEventListener("online", boot, { once: true }); return;
+  }
   lockView();
 }
 function lockView() {
@@ -230,10 +420,20 @@ function lockView() {
     if (D && D.verifier && D.verifier !== ver) { MASTER = null; $("#unlock").disabled = false; return ($("#lk").textContent = "Mali ang password."); }
     AKEY = await RT.aesRaw((await hmac(MASTER, "admin")).slice(0, 32));
     ST = null;
-    if (D && D.admin) { try { ST = await RT.open(AKEY, D.admin); } catch (_) {} }
+    CHG = false;
+    if (D && D.verifier) { // a file that was changed after the last save is not read
+      if (D.admin) { try { ST = await RT.open(AKEY, D.admin); } catch (_) {} }
+      const older = ST && ST.sk && !D.seal && ST.sealAt !== ST.updated; // saved from a page of before the seal
+      CHG = !ST || !(older || (await RT.sealOk(D, ST.sk && ST.sk.pub)));
+      if (CHG) { ST = null; D = { salt: D.salt, verifier: D.verifier }; }
+    }
     const draft = RT.get("rt:admin:draft", null);
     if (draft && draft.salt === salt && (!ST || draft.at > (ST.updated || 0))) {
-      try { const x = await RT.open(AKEY, draft.box); ST = x; UNSAVED = true; MSG = "Itinuloy ang mga pagbabagong hindi pa na-upload sa GitHub."; } catch (_) {}
+      try { const x = await RT.open(AKEY, draft.box); ST = x; UNSAVED = true; MSG = "Itinuloy ang mga pagbabagong hindi pa na-upload sa GitHub."; } catch (_) { MSG = "Binago ang kopya sa phone na ito, kaya hindi ito binasa."; }
+    }
+    if (CHG) {
+      if (!ST) { MASTER.fill(0); MASTER = null; AKEY = null; $("#unlock").disabled = false; return ($("#lk").textContent = "Binago ang data.json pagkatapos ng huling I-SAVE, kaya hindi ito binasa. Ibalik ang tamang data.json sa GitHub."); }
+      MSG = "Binago ang data.json pagkatapos ng huling I-SAVE, kaya hindi ito binasa. Ang huling kopya sa phone na ito ang nakabukas.";
     }
     if (!ST) ST = fresh();
     tplAddXw();
@@ -338,13 +538,13 @@ function ownRead(wb, accts) {
 }
 /* R22:OWNBTN a button on every tab to open her own passbook: the link is the one the Passbook tab card already holds */
 function ownBtn() {
-  if (ST.ownLink) return '<a class="ko" href="' + E(BASE + "#" + ST.ownLink) + '" target="_blank" rel="noopener">PASSBOOK KO · BUKSAN</a>';
-  return '<button type="button" class="ko off" data-goown="1">PASSBOOK KO · lalabas ang link pagkatapos ng I-SAVE SA GITHUB</button>';
+  if (ST.ownLink) return '<a class="kc" href="' + E(BASE + "#" + ST.ownLink) + '" target="_blank" rel="noopener"><span>PASSBOOK KO</span></a>';
+  return '<button type="button" class="kc" data-goown="1"><span>PASSBOOK KO<small>lalabas ang link pagkatapos ng I-SAVE SA GITHUB</small></span></button>';
 }
 function ownCard() {
-  return '<div class="person own"><div><div class="nm">Passbook ko</div><div class="muted">' + (!ST.own ? "Basahin muna ang Excel sa UPDATE ▸ 1 · Excel, tapos I-SAVE SA GITHUB."
-    : ST.ownLink ? "Kita mo kada sweldo at ang pondo. Ikaw lang ang may link na ito. Huwag itong ibigay kaninuman." : "Lalabas ang link pagkatapos ng I-SAVE SA GITHUB.") + "</div></div>" +
-    (ST.own && ST.ownLink ? '<div class="row"><a class="btn lite" href="' + E(BASE + "#" + ST.ownLink) + '" target="_blank" rel="noopener">Buksan</a><button class="btn lite" data-ownlink="1">Link</button></div>' : "") + "</div>";
+  return pr("pb", "Passbook ko", "", "", '<div class="muted">' + (!ST.own ? "Basahin muna ang Excel sa UPDATE ▸ 1 · Excel, tapos I-SAVE SA GITHUB."
+    : ST.ownLink ? "Kita mo kada sweldo at ang pondo. Ikaw lang ang may link na ito. Huwag itong ibigay kaninuman." : "Lalabas ang link pagkatapos ng I-SAVE SA GITHUB.") + "</div>" +
+    (ST.own && ST.ownLink ? '<div class="row"><a class="btn lite" href="' + E(BASE + "#" + ST.ownLink) + '" target="_blank" rel="noopener">Buksan</a><button class="btn lite" data-ownlink="1">Link</button></div>' : ""));
 }
 function readExcel(buf) {
   const wb = XLSX.read(buf, { type: "array", sheets: ["SETTINGS", "BORROWERS", "BONUSES", "LEDGER", "OWNERSHIP", "GRAPHDATA", "PASSBOOK", "INCOME"], cellFormula: false, cellHTML: false, cellText: false, cellStyles: false });
@@ -637,24 +837,27 @@ async function applyResponses(text) {
   const byPid = {}; Object.values(LINKS).forEach((l) => { byPid[l.pid] = l; });
   let sig = 0, ask = 0, bad = 0, old = 0, app = 0, scr = 0, rows = 0;
   ST.apps = ST.apps || {};
-  for (const row of csv(text)) {
-    const ac = row.find((c) => c.trim().startsWith("{") && c.includes('"t":"APP"'));
+  const all = csv(text), col = formCol(all); if (col < 0) return { sig, ask, bad, old, app, scr, rows, shape: all.length > 1 || (all[0] || []).length < 4 ? 1 : 0 };
+  for (const row of all.slice(1)) {
+    const its = [String(row[col] || "")], ac = its.find((c) => c.trim().startsWith("{") && c.includes('"t":"APP"'));
     if (ac) {
       let d; try { d = JSON.parse(ac); } catch (_) { continue; }
       if (!d || !d.id || !d.a || typeof d.a !== "object") continue;
       rows++;
+      if (!formRow(row, all[0], d)) { bad++; continue; }
       if (ST.apps[d.id]) { old++; continue; }
       const a = {}; Object.entries(d.a).forEach(([k, v]) => { a[k] = typeof v === "number" ? v : String(v == null ? "" : v).slice(0, 600); });
       ST.apps[d.id] = { id: String(d.id).slice(0, 40), at: +d.at || Date.now(), a, sig: String(d.sig || "").slice(0, 60000), got: Date.now(), status: "BAGO" }; app++;
       continue;
     }
-    const cell = row.find((c) => c.trim().startsWith("{") && c.includes('"item"'));
+    const cell = its.find((c) => c.trim().startsWith("{") && c.includes('"item"'));
     if (!cell) continue;
     let d; try { d = JSON.parse(cell); } catch (_) { continue; }
     if (!d || typeof d !== "object") continue;
     rows++;
     const key = [d.k, d.item, d.pid, d.at].join("|");
     if (ST.seen[key]) { old++; continue; }
+    if (!formRow(row, all[0], d)) { bad++; continue; }
     if (d.k === "SCRATCH") {
       const sw = byPid[d.pid], X = ST.scratch, card = sw && X && X.cards ? X.cards[sw.akey] : null;
       const okx = sw && sw.holder && (await RT.proof(sw.link, [d.k, d.item, d.pid, d.name, d.at, d.hash, d.msg])) === d.proof;
@@ -675,8 +878,9 @@ async function applyResponses(text) {
 
 /* ---------- data.json ---------- */
 async function build() {
+  if (!ST.sk) { ST.sk = await RT.sealKey(); await draft(); } // the key of the seal: kept only inside what the password locks
   const people = {}, now = Date.now();
-  ST.updated = now;
+  ST.updated = now; ST.sealAt = now;
   const qk = ST.payQr || ST.slipImgs ? RT.b64u(crypto.getRandomValues(new Uint8Array(16))) : ""; // R8:QR the pay QR and the pictures of the slip are locked once; only a borrower's passbook carries the key
   for (const l of Object.values(LINKS)) {
     const A = ST.accounts[l.akey]; if (!A || !listed(A)) continue;
@@ -686,17 +890,18 @@ async function build() {
     const X = ST.scratch, xc = X && X.id && X.cards && l.holder ? X.cards[A.key] : null;
     const scratch = xc && !X.off ? { id: "X|" + X.id, no: xc.no, amt: xc.amt, from: X.from, to: X.to, done: xc.done ? { at: xc.done.at } : null } : undefined;
     let slip; if (A.type === "B") { if (!SLIPS[A.key]) { const old = await slipKept(l); if (old) SLIPS[A.key] = old; } slip = SLIPS[A.key]; } // R9:SLIP
-    people[l.pid] = await RT.seal(await RT.aesKey(l.link), { v: 1, viewer: { name: l.name, role: l.role }, acct: A, items, co: Object.assign({}, ST.co, qk && A.type === "B" ? { qk } : {}, xwCo(A.type)), asof: ST.asof, period: ST.period, days: ST.days, updated: now, scratch, slip });
+    people[l.pid] = await RT.seal(await RT.aesKey(l.link), { v: 1, viewer: { name: l.name, role: l.role }, acct: A, items, co: Object.assign({}, ST.co, qk && A.type === "B" ? { qk } : {}, xwCo(A.type)), asof: ST.asof, period: ST.period, days: ST.days, updated: now, scratch, slip, pub: ST.sk.pub });
   }
   if (ST.own) { // R14:OWN her own passbook, locked with a link only she has; it holds nothing of anyone else's passbook
     if (!ST.ownLink) ST.ownLink = RT.b64u(crypto.getRandomValues(new Uint8Array(16)));
     const nm = ST.own.name || "Major Owner";
     people[await RT.pidOf(ST.ownLink)] = await RT.seal(await RT.aesKey(ST.ownLink), { v: 1, viewer: { name: nm, role: "Major Owner" }, acct: { type: "O", key: "O", name: nm }, own: ST.own, items: [],
-      co: { name: (ST.co && ST.co.name) || "RT LENDING CORP.", tagline: (ST.co && ST.co.tagline) || "" }, asof: ST.asof, period: ST.period, days: ST.days, updated: now });
+      co: { name: (ST.co && ST.co.name) || "RT LENDING CORP.", tagline: (ST.co && ST.co.tagline) || "" }, asof: ST.asof, period: ST.period, days: ST.days, updated: now, pub: ST.sk.pub });
   }
   const out = { v: 1, updated: now, salt: ST.salt, verifier: ST.verifier, days: ST.days, form: ST.form,
     apply: { co: (ST.co && ST.co.name) || "RT LENDING CORP.", tagline: (ST.co && ST.co.tagline) || "", rate: ST.rate || 0.025 }, admin: await RT.seal(AKEY, Object.assign({}, ST, { dirty: 0 })), people };
   if (qk) out.qr = await RT.seal(await RT.aesKey("qr|" + qk), { png: ST.payQr || "", imgs: ST.slipImgs || {} });
+  out.seal = await RT.sealMake(ST.sk, out);
   return JSON.stringify(out);
 }
 
@@ -741,9 +946,9 @@ async function ghPut(path, b64, msg) {
 function siteName(n) { const m = /^(.*?)(?: \(\d+\))?(\.[^.]+)$/.exec(n || ""); return m ? m[1] + m[2] : n; }
 function ghHTML() {
   const old = GH && Date.now() - GH.at > 330 * 864e5;
-  let h = '<section class="k k-gh" id="s-gh"><h2>3 · I-save sa GitHub</h2><p class="wait" id="ghun"' + (UNSAVED ? "" : " hidden") + ">May pagbabagong hindi pa naka-save sa GitHub.</p>";
-  h += GH ? '<p class="muted">Isang tap lang: diretsong mapupunta ang data.json sa GitHub. Pagkalipas ng 1–2 minuto, updated na ang lahat ng passbook.</p><button class="btn gold full" id="ghs">I-SAVE SA GITHUB</button><p id="ghm" class="muted"></p>'
-    : '<p class="muted">I-download ang data.json, tapos i-upload sa GitHub (Add file ▸ Upload files ▸ Commit). Pagka-upload, updated na ang lahat ng passbook. Para isang tap na lang, gawin ang GitHub key sa ibaba.</p>';
+  let h = '<section id="s-gh">' + stHead(3, "3 · I-save sa GitHub") + tl("s-gh", GH ? "<p>Isang tap lang: diretsong mapupunta ang data.json sa GitHub. Pagkalipas ng 1–2 minuto, updated na ang lahat ng passbook.</p>"
+    : "<p>I-download ang data.json, tapos i-upload sa GitHub (Add file ▸ Upload files ▸ Commit). Pagka-upload, updated na ang lahat ng passbook. Para isang tap na lang, gawin ang GitHub key sa ibaba.</p>") + '<p class="wait" id="ghun"' + (UNSAVED ? "" : " hidden") + ">May pagbabagong hindi pa naka-save sa GitHub.</p>";
+  if (GH) h += '<button class="btn gold full" id="ghs">I-SAVE SA GITHUB</button><p id="ghm" class="muted"></p>';
   if (old) h += '<p class="wait">Malapit nang mag-expire ang GitHub key (ginawa noong ' + E(RT.stamp(GH.at)) + '). Gumawa ng bago sa ibaba.</p>';
   h += '<button class="btn ' + (GH ? "lite" : "gold") + ' full" id="dl">I-DOWNLOAD ANG data.json</button>' + (REPO && !GH ? '<a class="btn sec full" href="' + E(REPO) + '" target="_blank" rel="noopener">BUKSAN ANG UPLOAD SA GITHUB</a>' : "") + '<p id="dlm" class="muted"></p><p id="ghz" class="muted"></p>';
   h += '<details' + (GH && !old ? "" : " open") + '><summary>' + (GH ? "GitHub key (naka-set)" : "Isang beses lang: GitHub key") + "</summary>";
@@ -784,7 +989,7 @@ function ghBind() {
       const text = await build();
       await ghPut("data.json", b64bytes(enc.encode(text)), "Update data.json");
       $("#ghm").innerHTML = '<span class="ok">Na-save sa GitHub (' + Math.round(text.length / 1024) + " KB) · " + E(RT.stamp(Date.now())) + ".</span> Pagkalipas ng 1–2 minuto, updated na ang lahat ng passbook.";
-      UNSAVED = false; tabMark();
+      UNSAVED = false; UP.done[3] = 1; stepShow(); tabMark();
     } catch (e) { $("#ghm").innerHTML = '<span class="bad">' + E(ghWhy(e)) + "</span>"; }
     b.disabled = false;
   };
@@ -821,37 +1026,36 @@ function main() {
   ST.letters = Object.assign({ tpl: {}, log: [], edit: {}, type: "REM" }, ST.letters || {}); ST.apps = ST.apps || {};
   const now = Date.now(), accts = Object.values(ST.accounts);
   const open = []; Object.values(ST.items).forEach((it) => (it.concerns || []).forEach((c, i) => { if (!c.resolved) open.push({ it, c, i }); }));
-  const n = { ask: open.length, app: Object.values(ST.apps).filter((p) => p.status !== "APRUBADO" && p.status !== "HINDI APRUBADO").length }; // R7: what waits for her, counted on its button
+  const n = { ask: open.length, items: Object.values(ST.items).filter((it) => !it.void && RT.status(it, now, ST.days).code === "PENDING").length, app: Object.values(ST.apps).filter((p) => p.status !== "APRUBADO" && p.status !== "HINDI APRUBADO").length }; // R7: what waits for her, counted on its button
   let h = "";
   if (MSG) h += '<section><div class="note">' + E(MSG) + "</div></section>";
-  h += '<div id="tabtop"></div><nav class="kl" id="tabs">' + ownBtn() + TABS.map((t) => '<button class="kc ' + t[1] + '" data-tab="' + t[0] + '">' + E(t[2]) + (n[t[0]] ? '<span class="n">' + n[t[0]] + "</span>" : "") + "</button>").join("") + '</nav><div class="tabs">';
-  h += '<section class="k k-links" id="s-links"><details id="lkd"><summary class="big">Mga link at logo</summary>' + linksHTML() + "</details></section>";
-  h += '<section class="k k-excel" id="s-excel"><h2>1 · Excel</h2><p class="muted">Piliin ang pinakabagong RT LENDING SYSTEM (pagkatapos i-save sa Excel). ' +
+  h += homeHTML(n, open.some(askLate));
+  h += '<section id="s-links"><h2>Mga link at logo</h2>' + tl("s-links") + linksHTML() + "</section>";
+  h += '<section id="s-excel">' + stHead(1, "1 · Excel") + tl("s-excel", "<p>Piliin ang pinakabagong RT LENDING SYSTEM (pagkatapos i-save sa Excel).</p>" +
+    (ST.payQr ? '<p class="qrp"><img src="' + E(ST.payQr) + '" alt="QR"><span>Ito ang QR na pambayad sa passbook ng mga borrower. Galing ito sa slip ng borrower sa Excel.</span></p>' : "")) + '<p class="muted">' +
     (ST.excelAt ? "Huling basa: " + E(RT.stamp(ST.excelAt)) + " · as of " + E(RT.dLabel(ST.asof)) : "Wala pang nababasang Excel.") + "</p>" +
-    (ST.payQr ? '<p class="muted qrp"><img src="' + E(ST.payQr) + '" alt="QR"><span>Ito ang QR na pambayad sa passbook ng mga borrower. Galing ito sa slip ng borrower sa Excel.</span></p>' : "") +
     '<input type="file" id="xl" accept=".xlsx,.xlsm"><p id="xlm" class="muted"></p></section>';
-  h += '<section class="k k-slip" id="s-slip"><h2>Mga slip</h2><p class="muted">Ginagawa ang mga slip dito mismo sa phone mula sa Excel na pinili mo. Walang ina-upload. Bawat slip ay para lang sa taong nakapangalan, at ikaw ang pipili kung kanino ipapadala.</p><div id="sl">' + slipsHTML() + '</div><p id="slm" class="muted"></p></section>';
+  h += '<section id="s-slip"><h2>Mga slip</h2>' + tl("s-slip", "<p>Ginagawa ang mga slip dito mismo sa phone mula sa Excel na pinili mo. Walang ina-upload. Bawat slip ay para lang sa taong nakapangalan, at ikaw ang pipili kung kanino ipapadala.</p>") + '<div id="sl">' + slipsHTML() + '</div><p id="slm" class="muted"></p></section>';
   h += lettersHTML();
-  h += '<section class="k k-forms" id="s-forms"><h2>2 · Mga sagot mula sa Google Form</h2><p class="muted">Kapag may bagong pirma o tanong: i-download ang responses ng <b>Passbook Signatures</b> at <b>Passbook Concerns</b>, at piliin dito ang dalawang file (.zip o .csv) nang sabay.</p>' +
+  h += '<section id="s-forms">' + stHead(2, "2 · Mga sagot mula sa Google Form") + tl("s-forms", "<p>Kapag may bagong pirma o tanong: i-download ang responses ng <b>Passbook Signatures</b> at <b>Passbook Concerns</b>, at piliin dito ang dalawang file (.zip o .csv) nang sabay.</p>") +
     (linkTo("SIGNATURES") ? '<a class="btn lite" href="' + E(linkTo("SIGNATURES")) + '" target="_blank" rel="noopener">BUKSAN ANG SIGNATURES</a>' : "") +
-    (linkTo("CONCERNS") ? '<a class="btn lite" href="' + E(linkTo("CONCERNS")) + '" target="_blank" rel="noopener">BUKSAN ANG CONCERNS</a>' : "") + '<input type="file" id="rs" accept=".csv,.zip,text/csv,application/zip,application/x-zip-compressed" multiple><p id="rsm" class="muted"></p></section>';
+    (linkTo("CONCERNS") ? '<a class="btn lite" href="' + E(linkTo("CONCERNS")) + '" target="_blank" rel="noopener">BUKSAN ANG CONCERNS</a>' : "") + '<input type="file" id="rs" accept=".csv,.zip,text/csv,application/zip,application/x-zip-compressed" multiple><p id="rsm" class="muted"></p><button type="button" class="btn sec" id="rskip">LAKTAWAN</button></section>';
   h += appsHTML();
   h += xsHTML();
-  h += '<section class="k k-ask" id="s-ask"><h2>May tanong o tutol (' + open.length + ')</h2><p id="cnm" class="muted"></p>' + (open.length ? open.map((o) =>
-    '<div class="alertc"><b>' + E(o.c.by) + "</b> · " + E(RT.stamp(o.c.at)) + "<br>" + E(o.it.title) + "<p>" + E(o.c.msg) + '</p><label>Sagot mo (makikita niya)</label><textarea data-reply="' + E(o.it.id) + "|" + o.i + '"></textarea>' +
-    '<button class="btn pri" data-solve="' + E(o.it.id) + "|" + o.i + '">NAAYOS NA</button><p class="muted">Pagka-ayos, magsisimula ulit ang ' + ST.days + " araw kung wala pang pirma.</p></div>").join("") : '<p class="muted">Walang bukas na tanong o tutol.</p>') + "</section>";
-  h += '<section class="k k-pb" id="s-pb"><h2>Mga passbook at link</h2>' + ownCard() + (accts.length ? accts.filter(listed).sort((a, b) => a.type.localeCompare(b.type) || (a.id || a.name).localeCompare(b.id || b.name)).map((A) => {
-    const c = counts(A.key);
-    return viewersOf(A.key).map((v) => '<div class="person"><div><div class="nm">' + E(v.name) + '</div><div class="muted">' + E(v.role) + (A.type === "B" ? " · " + E(A.id) : "") + "</div>" +
-      (v.holder ? '<span class="chip c-PENDING">' + c.PENDING + ' pipirmahan</span><span class="chip c-SIGNED">' + c.SIGNED + ' pirmado</span><span class="chip c-DEEMED">' + c.DEEMED + ' tinanggap</span>' + (c.CONCERN ? '<span class="chip c-CONCERN">' + c.CONCERN + " may tutol</span>" : "") : "") +
-      '</div><div class="row"><button class="btn lite" data-msg="' + E(v.key) + '">Mensahe</button><button class="btn lite" data-link="' + E(v.key) + '">Link</button></div></div>').join("");
+  h += '<section id="s-ask"><h2>May tanong o tutol (' + open.length + ')</h2>' + tl("s-ask", open.length ? "<p>Pagka-ayos, magsisimula ulit ang " + ST.days + " araw kung wala pang pirma.</p>" : "") + '<p id="cnm" class="muted"></p>' + (open.length ? byName(open, (o) => o.c.by).map(([by, l]) => pr("ask", by, (ST.accounts[l[0].it.acct] || {}).id, l.length, l.map((o) =>
+    '<div class="alertc">' + E(RT.stamp(o.c.at)) + "<br>" + E(o.it.title) + "<p>" + E(o.c.msg) + '</p><label>Sagot mo (makikita niya)</label><textarea data-reply="' + E(o.it.id) + "|" + o.i + '"></textarea>' +
+    '<button class="btn pri" data-solve="' + E(o.it.id) + "|" + o.i + '">NAAYOS NA</button></div>').join(""), l.some(askLate))).join("") : '<p class="muted">Walang bukas na tanong o tutol.</p>') + "</section>";
+  h += '<section id="s-pb"><h2>Mga passbook at link</h2>' + tl("s-pb", "<p>Nasa Excel (PASSBOOK sheet) ang link, PASSBOOK KEY at mensahe ng bawat isa, pati ang KASAMA (hal. asawa).</p>") + ownCard() + (accts.length ? byName(accts.filter(listed).sort((a, b) => a.type.localeCompare(b.type) || (a.id || a.name).localeCompare(b.id || b.name)).flatMap((A) => viewersOf(A.key).map((v) => ({ A, v, c: v.holder ? counts(A.key) : {} }))), (x) => x.v.name).map(([name, l]) => {
+    const wait = l.reduce((s, x) => s + (x.c.PENDING || 0), 0), id = l.map((x) => (x.A.type === "B" ? x.A.id : "")).filter(Boolean).join(" · ");
+    return pr("pb", name, id, wait ? wait + " pipirmahan" : "", l.map(({ A, v, c }) => '<div class="muted">' + E(v.role) + "</div>" +
+      [[c.PENDING, " pipirmahan"], [c.SIGNED, " pirmado"], [c.DEEMED, " tinanggap"], [c.CONCERN, " may tutol"]].filter((x) => x[0]).map((x) => '<span class="chip">' + x[0] + x[1] + "</span>").join("") +
+      '<div class="row"><button class="btn lite" data-msg="' + E(v.key) + '">Mensahe</button><button class="btn lite" data-link="' + E(v.key) + '">Link</button></div>').join(""));
   }).join("") : '<p class="muted">Basahin muna ang Excel.</p>') +
-    '<p class="muted">Nasa Excel (PASSBOOK sheet) ang link, PASSBOOK KEY at mensahe ng bawat isa, pati ang KASAMA (hal. asawa).</p>' +
     '<details><summary>Bagong PASSBOOK KEY (kapag naipasa sa iba ang link)</summary><p class="muted">Kopyahin at ilagay sa PASSBOOK KEY ng tao sa Excel. Pagka-upload ng bagong data.json, hindi na bubukas ang luma.</p><p><b id="nk"></b></p><button class="btn sec" id="mk">GUMAWA NG BAGONG KEY</button><button class="btn lite" id="ck">KOPYAHIN</button></details></section>';
-  h += '<section class="k k-items" id="s-items"><h2>Mga pipirmahan</h2><select id="ia"><option value="">Hinihintay o may tutol</option><option value="*">Lahat (pinakabago)</option>' + accts.filter(listed).map((A) => '<option value="' + E(A.key) + '">' + E(A.name) + "</option>").join("") + '</select><div id="il"></div>' +
+  h += '<section id="s-items"><h2>Mga pipirmahan</h2>' + tl("s-items") + '<select id="ia" aria-label="Mga pipirmahan"><option value="">Hinihintay o may tutol</option><option value="*">Lahat (pinakabago)</option>' + accts.filter(listed).map((A) => '<option value="' + E(A.key) + '">' + E(A.name) + "</option>").join("") + '</select><div id="il"></div>' +
     '<details><summary>Bagong pipirmahan (sariling sulat)</summary><label for="ca">Para kay</label><select id="ca">' + accts.filter(listed).map((A) => '<option value="' + E(A.key) + '">' + E(A.name) + "</option>").join("") +
     '</select><label for="ct">Pamagat</label><input type="text" id="ct" placeholder="hal. PAGKILALA SA BALANSE"><label for="cl">Laman (isang talata bawat linya)</label><textarea id="cl"></textarea><button class="btn sec" id="cadd">IDAGDAG</button><p id="cam" class="muted"></p></details></section>';
-  h += '<section class="k k-items" id="s-set"><details><summary>Kasunduan, patakaran at Google Form</summary>' +
+  h += '<section id="s-set"><details><summary>Kasunduan, patakaran at Google Form</summary>' +
     '<label for="dy">Ilang araw bago ituring na TINANGGAP</label><input type="number" id="dy" min="1" max="60" value="' + ST.days + '">' +
  '<label for="xwb">Singil sa borrower kapag ipapa-withdraw ang pondong galing sa ibang bank (₱)</label><input type="number" id="xwb" min="0" step="1" inputmode="numeric" value="' + xwNow().b + '">' +
  '<label for="xww">Bayad sa taga-withdraw para rito (₱)</label><input type="number" id="xww" min="0" step="1" inputmode="numeric" value="' + xwNow().w + '">' +
@@ -877,24 +1081,116 @@ function main() {
   xsBind();
   hereShow();
 }
+/* the first screen, BACK, the three steps of UPDATE, one row for a person, VIDEO, PAANO and LOCK */
+const UP = { step: 1, done: {}, res: {} }, STEPS = ["s-excel", "s-forms", "s-gh"]; let OPENP = {}, CHG = false;
+const deep = () => { try { return !!(history.state && history.state.rt); } catch (_) { return false; } };
+const dive = () => { if (!deep()) try { history.pushState({ rt: 1 }, ""); } catch (_) {} };
+function goHome() { if (deep()) { history.back(); return; } TAB = "home"; tabShow(true); }
+addEventListener("popstate", () => { const o = document.querySelector(".ov,.xso"); if (o) { o.remove(); if (TAB !== "home") dive(); return; } if (ST && document.getElementById("tabs")) { TAB = "home"; tabShow(true); } });
+const stHead = (k, t) => '<h2 class="st"><button data-st="' + k + '"><span>' + t + '</span><span class="ck" hidden>✓</span></button></h2><p class="upw" hidden></p>';
+function stepShow() {
+  STEPS.forEach((id, i) => {
+    const k = i + 1, s = document.getElementById(id); if (!s) return;
+    s.classList.add("stp"); s.classList.toggle("shut", UP.step !== k); const b = s.querySelector("[data-st]"); b.setAttribute("aria-expanded", String(UP.step === k)); b.querySelector(".ck").hidden = !UP.done[k];
+    const w = s.querySelector(".upw"), warn = (String(UP.res[k] || "").match(/<span class="bad">[\s\S]*?<\/span>/g) || []).join(" "); w.innerHTML = warn; w.hidden = !warn; // what went wrong stays in sight on a folded step
+    const m = s.querySelector(["#xlm", "#rsm", "#ghm"][i]); if (m && UP.res[k] && !m.innerHTML) m.innerHTML = UP.res[k];
+  });
+}
+function byName(list, f) { const m = new Map(); list.forEach((x) => { const n = f(x); if (!m.has(n)) m.set(n, []); m.get(n).push(x); }); return [...m.entries()]; }
+function pr(t, name, no, cnt, body, late) { // one person: the name, the number, a count when there is one; a tap opens what is to be done
+  const on = OPENP[t] === name;
+  return '<div class="pr"><button type="button" class="prh" data-pr="' + E(t + "|" + name) + '" aria-expanded="' + on + '"><span class="nm">' + E(name) + "</span>" + (no ? '<span class="no">' + E(no) + "</span>" : "") +
+    (cnt ? '<span class="n' + (late ? " late" : "") + '">' + E(cnt) + "</span>" : "") + '</button><div class="prb"' + (on ? "" : " hidden") + ">" + body + "</div></div>";
+}
+const askLate = (o) => Date.now() - o.c.at > ST.days * RT.DAY; // a question that has waited longer than the days of a paper
+function homeHTML(n, late) {
+  const w = { ask: " tanong", items: " pipirmahan", app: " bago" };
+  return '<div id="tabtop"></div><nav class="kl" id="tabs">' + ownBtn() + TABS.map((t) => '<button class="kc" data-tab="' + t[0] + '"><span>' + E(t[2]) + "</span>" + (n[t[0]] ? '<span class="n' + (t[0] === "ask" && late ? " late" : "") + '">' + n[t[0]] + w[t[0]] + "</span>" : "") + "</button>").join("") +
+    '<div class="kf">' + filmKey("home") + '<button type="button" class="sk" id="lockk">LOCK</button></div></nav>' +
+    '<div class="bar" id="bar" hidden><button data-tab="home">BACK</button><b id="bt"></b><button data-tab="up" id="upk" hidden>UPDATE</button></div><div class="tabs">';
+}
+/* VIDEO: a film is looked for in the folder RT VIDEOS ADMIN beside this page; when it is not there, the key opens the folder of that name in Drive */
+const FILMS = { home: ["MENU", "PASSBOOK KO"],
+  "s-excel": ["SWELDO", "KULANG NA SWELDO", "BAYAD SA KULANG", "BAGONG BORROWER", "ADVANCE NA INTEREST", "ADVANCE NA PRINCIPAL", "FULLY PAID", "BONUS", "DECEMBER LESS", "EXTRA SA BORROWER", "EXTRA SA INVESTOR", "PAGBAGO NG DUES", "MALING DATOS"],
+  "s-forms": [], "s-gh": ["I-LIVE SA PASSBOOK", "GITHUB KEY", "FILE NG SITE"], "s-pb": ["PASSBOOK NG BAWAT ISA", "TAGA-WITHDRAW"], "s-ask": [], "s-items": ["KASUNDUAN", "PROMISSORY NOTE"], "s-slip": ["SLIP"],
+  "s-sulat": ["MGA SULAT", "SULAT SA INVESTOR", "MGA HANDANG MENSAHE"], "s-app": ["LOAN APPLICATION"], "s-scr": ["MYSTERY SCRATCH"], "s-links": ["RESET"] }, FILM = {};
+const filmSrc = (n) => encodeURI("RT VIDEOS ADMIN/RT ADMIN " + n + ".mp4");
+const filmDrive = () => linkTo("RT VIDEOS ADMIN") || (/RT VIDEOS ADMIN \| (\S+)/.exec(LINKS_DEFAULT) || [])[1];
+const filmKey = (s) => '<a class="sk" data-films="' + s + '" href="' + E(filmDrive()) + '" target="_blank" rel="noopener">VIDEO</a>';
+function filmLook(n) { if (n in FILM) return; FILM[n] = 0; const v = document.createElement("video"); v.preload = "metadata"; v.onloadedmetadata = () => { FILM[n] = 1; }; v.src = filmSrc(n); }
+function overlay(title, html) {
+  document.querySelectorAll(".ov").forEach((x) => x.remove()); const o = document.createElement("div"); o.className = "ov";
+  o.innerHTML = '<div class="ovp" role="dialog" aria-modal="true"><div class="top"><b>' + E(title) + '</b><button type="button" class="btn lite" data-ovx="1">ISARA</button></div>' + html + "</div>"; document.body.appendChild(o); return o;
+}
+function filmPlay(n) { const v = overlay(n, '<video controls playsinline src="' + E(filmSrc(n)) + '"></video>').querySelector("video"), p = v.play(); if (p && p.catch) p.catch(() => {}); }
+document.addEventListener("click", (e) => {
+  const t = e.target.closest ? e.target.closest("[data-ovx],[data-films],[data-film],[data-pa],[data-pr],[data-st],#lockk") : null; if (!t) return;
+  if (t.dataset.ovx) t.closest(".ov").remove();
+  else if (t.dataset.films) {
+    const L = FILMS[t.dataset.films] || []; if (L.length === 1 && FILM[L[0]]) { e.preventDefault(); filmPlay(L[0]); }
+    if (L.length < 2) return; e.preventDefault(); L.forEach(filmLook);
+    overlay("VIDEO", L.map((n) => '<a class="btn lite lk" data-film="' + E(n) + '" href="' + E(filmDrive()) + '" target="_blank" rel="noopener">' + E(n) + "</a>").join(""));
+  } else if (t.dataset.film) { if (FILM[t.dataset.film]) { e.preventDefault(); filmPlay(t.dataset.film); } }
+  else if (t.dataset.pa) { const x = t.parentNode.querySelector(".pat"); x.hidden = !x.hidden; t.setAttribute("aria-expanded", String(!x.hidden)); }
+  else if (t.dataset.pr) {
+    const i = t.dataset.pr.indexOf("|"), k = t.dataset.pr.slice(0, i), on = t.getAttribute("aria-expanded") !== "true"; OPENP[k] = on ? t.dataset.pr.slice(i + 1) : "";
+    t.closest("section").querySelectorAll("[data-pr]").forEach((b) => { const me = b === t && on; b.setAttribute("aria-expanded", String(me)); b.nextElementSibling.hidden = !me; });
+    if (on) t.scrollIntoView({ block: "nearest" });
+  } else if (t.dataset.st) { UP.step = +t.dataset.st; stepShow(); }
+  else lockAll();
+});
+const tl = (s, how) => '<div class="tl">' + filmKey(s) + (how ? '<button type="button" class="sk" data-pa="1" aria-expanded="false">PAANO</button><div class="pat" hidden>' + how + "</div>" : "") + "</div>";
+/* LOCK: the password's key, the GitHub key and all that was opened leave the memory; the page asks for the password again */
+function lockAll() {
+  if (MASTER) MASTER.fill(0);
+  MASTER = null; AKEY = null; GH = null; ST = null; D = null; LINKS = {}; SLIPS = {}; MSG = ""; HERE = null; UNSAVED = false; CHG = false; TAB = "home"; OPENP = {}; AP_OPEN = null;
+  SX.bytes = null; SX.book = null; SX.list = null; SX.files = {}; UP.step = 1; UP.done = {}; UP.res = {};
+  document.querySelectorAll(".ov,.xso").forEach((x) => x.remove()); app.innerHTML = "";
+  try { history.replaceState(null, ""); } catch (_) {}
+  boot(); location.reload();
+}
+/* an Excel older than the one read last is named before anything is done with it */
+async function xlSaved(bytes) { try { const m = /<dcterms:modified[^>]*>([^<]+)</.exec(new TextDecoder().decode(await zipRead(bytes, zipIndex(bytes), "docProps/core.xml"))); return m ? Date.parse(m[1]) || 0 : 0; } catch (_) { return 0; } }
+function xlAsk(name, asof, when) {
+  return new Promise((res) => {
+    $("#xlm").innerHTML = '<span class="wait">Mas luma ang Excel na ito kaysa sa huling nabasa.</span><br><b>' + E(name) + "</b> · as of " + E(RT.dLabel(asof)) + (when ? " · " + E(RT.stamp(when)) : "") + "<br>Huling basa: as of " + E(RT.dLabel(ST.asof)) + (ST.excelMod ? " · " + E(RT.stamp(ST.excelMod)) : "") +
+      '<br><button type="button" class="btn sec" id="xlno">PUMILI NG IBA</button><button type="button" class="btn lite" id="xlyes">BASAHIN PA RIN</button>';
+    $("#xlno").onclick = () => res(false); $("#xlyes").onclick = () => res(true);
+  });
+}
+/* the answers of the two forms: a time, a name, a message and the data, each in its own column */
+const flat = (s) => String(s == null ? "" : s).replace(/\s+/g, " ").trim();
+function formCol(rows) { // the column of the data, or -1 when the columns are not those of the two forms
+  const H0 = rows[0] || []; if (H0.length < 4 || H0.some((c) => /^\s*\{/.test(c))) return -1;
+  const n = {}; rows.slice(1).forEach((r) => r.forEach((c, i) => { if (/^\s*\{/.test(c) && /"item"|"t":"APP"/.test(c)) n[i] = (n[i] || 0) + 1; }));
+  const k = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; return k == null ? -1 : +k;
+}
+function formRow(r, H0, d) { // the name and the message beside the data must say the same as the data
+  if (r.length !== H0.length || typeof d.at !== "number" || !isFinite(d.at)) return false; const has = (f) => r.some((c) => f(flat(c)));
+  if (d.t === "APP") { const a = d.a || {}, nm = flat([a.first, a.mid, a.sur].filter(Boolean).join(" ")); return has((c) => c === nm) && has((c) => c.startsWith("LOAN APPLICATION")); }
+  return has((c) => c === flat(d.name)) && has((c) => (d.k === "SIGN" ? c.startsWith("PUMIRMA: ") : !!flat(d.msg) && c.startsWith(flat(d.msg))));
+}
 /* R7:TABS: in the order of her work (update, tell them, answer, check the signatures), then the papers */
 const TABS = [["up", "k-excel", "Update"], ["pb", "k-pb", "Passbook"], ["ask", "k-ask", "Tanong"], ["items", "k-items", "Pipirmahan"], ["slip", "k-slip", "Slip"], ["sulat", "k-sulat", "Sulat"],
   ["app", "k-app", "Loan app"], ["scr", "k-scr", "Scratch"], ["links", "k-links", "Link at logo"]];
 const TAB_OF = { "s-excel": "up", "s-forms": "up", "s-gh": "up", "s-pb": "pb", "s-ask": "ask", "s-items": "items", "s-set": "items", "s-slip": "slip", "s-sulat": "sulat", "s-app": "app", "s-scr": "scr", "s-links": "links" };
 function tabShow(top) {
+  const home = TAB === "home", T = TABS.find((t) => t[0] === TAB); if (!home) dive();
+  $("#tabs").hidden = !home; $("#bar").hidden = home; $("#bt").textContent = T ? T[2] : "";
+  if (TAB === "up") stepShow();
+  app.querySelectorAll(".tabs>section[id]").forEach((x) => { if (TAB_OF[x.id] === TAB) (FILMS[x.id] || []).length === 1 && filmLook(FILMS[x.id][0]); });
   app.querySelectorAll(".tabs>section[id]").forEach((x) => { if (TAB_OF[x.id]) x.hidden = TAB_OF[x.id] !== TAB; });
-  app.querySelectorAll("#tabs .kc").forEach((b) => { const on = b.dataset.tab === TAB; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   tabMark();
-  if (TAB === "links") { const d = $("#lkd"); if (d) d.open = true; }
-  const m = $("#tabs"); if (m) app.style.setProperty("--mh", m.offsetHeight + "px");
   if (top) { const t = $("#tabtop"); if (t) t.scrollIntoView(); }
 }
 function tabMark() {
   const b = document.querySelector('#tabs [data-tab="up"]'); if (b) b.classList.toggle("unsaved", UNSAVED);
   const u = $("#ghun"); if (u) u.hidden = !UNSAVED;
+  const k = $("#upk"); if (k) k.hidden = !UNSAVED || TAB === "up"; // "Pindutin ang UPDATE sa itaas": the key stands there while a change waits
+  const s = document.querySelector("#s-gh .st"); if (s) s.classList.toggle("unsaved", UNSAVED);
 }
 function kulayBind() {
-  document.querySelectorAll("#tabs .kc").forEach((b) => { b.onclick = () => { TAB = b.dataset.tab; tabShow(true); }; });
+  document.querySelectorAll("#tabs [data-tab],#bar [data-tab]").forEach((b) => { b.onclick = () => { if (b.dataset.tab === "home") return goHome(); if (b.id === "upk") UP.step = 3; TAB = b.dataset.tab; tabShow(true); }; });
   document.querySelectorAll("[data-goown]").forEach((b) => { b.onclick = () => { TAB = "pb"; tabShow(true); }; }); /* R22:OWNBTN */
 }
 /* R12:XW funds that come in from another bank (not salary, not bonus): the borrower sees only the charge, the withdrawal agent sees only the pay; each number goes only into that person's locked passbook */
@@ -951,13 +1247,13 @@ app.addEventListener("focusout", () => app.classList.remove("typing"));
 function items() {
   const sel = $("#ia").value, now = Date.now();
   const list = Object.values(ST.items).filter((it) => sel === "*" ? true : sel ? it.acct === sel : ["PENDING", "CONCERN"].includes(RT.status(it, now, ST.days).code) && !it.void).sort((a, b) => b.sent - a.sent).slice(0, 80);
-  $("#il").innerHTML = list.length ? list.map((it) => {
+  $("#il").innerHTML = list.length ? byName(list, (it) => it.holder).map(([name, l]) => pr("items", name, (ST.accounts[l[0].acct] || {}).id, l.filter((it) => !it.void && ["PENDING", "CONCERN"].includes(RT.status(it, now, ST.days).code)).length, l.map((it) => {
     const st = RT.status(it, now, ST.days);
     return '<div class="itm"><b>' + E(it.title) + '</b> <span class="chip c-' + st.code + '">' + E(st.label) + (st.code === "PENDING" ? " · " + st.left + " araw" : "") + "</span>" +
-      '<div class="muted">' + E(it.holder) + " · ipinadala " + E(RT.stamp(it.sent)) + (it.changed ? " · <span class=wait>nagbago ang datos pagkatapos pirmahan</span>" : "") + "</div>" +
-      Object.entries(it.sigs || {}).map(([n, s]) => '<div class="muted">' + E(n) + " · " + E(RT.stamp(s.at)) + (s.same === false ? " · <span class=bad>iba ang laman nang pumirma</span>" : "") + '<br><canvas class="sig" data-path="' + E(s.path) + '"></canvas></div>').join("") +
+      '<div class="muted">ipinadala ' + E(RT.stamp(it.sent)) + (it.changed ? " · <span class=wait>nagbago ang datos pagkatapos pirmahan</span>" : "") + "</div>" +
+      Object.entries(it.sigs || {}).map(([n, s]) => '<div class="muted">' + (n === it.holder ? "" : E(n) + " · ") + E(RT.stamp(s.at)) + (s.same === false ? " · <span class=bad>iba ang laman nang pumirma</span>" : "") + '<br><canvas class="sig" data-path="' + E(s.path) + '"></canvas></div>').join("") +
       (it.void ? "" : '<button class="btn lite" data-void="' + E(it.id) + '">Kanselahin</button>') + "</div>";
-  }).join("") : '<p class="muted">Wala pa.</p>';
+  }).join(""))).join("") : '<p class="muted">Wala pa.</p>';
   document.querySelectorAll("canvas.sig").forEach((c) => { c.width = 420; c.height = 140; RT.drawStrokes(c.getContext("2d"), RT.strokesOf(c.dataset.path), 0, 0, 420, 140); });
 }
 const LINKS_DEFAULT = [
@@ -1922,13 +2218,13 @@ function slipsHTML() {
   if (!SX.list.length) return '<p class="muted">Walang slip na nakita sa Excel na ito.</p>';
   const grp = { B: "Borrowers", I: "Investors", W: "Taga-withdraw", WD: "Taga-withdraw" }, seen = {};
   let h = "";
-  SX.list.forEach((it, i) => {
-    const g = it.kind === "WD" ? "W" : it.kind;
+  byName(SX.list.map((it, i) => ({ it, i, g: it.kind === "WD" ? "W" : it.kind })), (x) => x.g + "|" + x.it.name).forEach(([, l]) => {
+    const g = l[0].g, name = l[0].it.name, A = Object.values(ST.accounts).find((a) => a.type === g && a.name === name);
     if (!seen[g]) { seen[g] = 1; h += '<h3 class="slg">' + grp[g] + "</h3>"; }
-    const what = it.kind === "B" ? "Slip" : it.kind === "I" ? "Investor statement" : it.kind === "W" ? "Pay slip" : "Withdrawal slip · may PIN, para lang sa taga-withdraw" + (it.count ? "" : " · walang napili sa WITHDRAWALS");
-    h += '<div class="slr"><div class="sln"><b>' + E(it.name) + '</b><span class="muted">' + E(what) + "</span></div>" +
+    h += pr("slip" + g, name, A && A.id, "", l.map(({ it, i }) => { const what = it.kind === "B" ? "Slip" : it.kind === "I" ? "Investor statement" : it.kind === "W" ? "Pay slip" : "Withdrawal slip · may PIN, para lang sa taga-withdraw" + (it.count ? "" : " · walang napili sa WITHDRAWALS");
+    return '<div class="muted">' + E(what) + "</div>" +
       '<div class="slb"><button class="btn pri" data-sl="' + i + '" data-a="send"' + (it.kind === "WD" && !it.count ? " disabled" : "") + '>IPADALA KAY ' + E(firstName(it.name).toUpperCase()) + '</button>' +
-      '<button class="btn lite" data-sl="' + i + '" data-a="save"' + (it.kind === "WD" && !it.count ? " disabled" : "") + '>I-SAVE ANG JPEG</button></div></div>';
+      '<button class="btn lite" data-sl="' + i + '" data-a="save"' + (it.kind === "WD" && !it.count ? " disabled" : "") + '>I-SAVE ANG JPEG</button></div>'; }).join(""));
   });
   return h;
 }
@@ -2103,18 +2399,18 @@ function lettersList() {
   if (L.who === "PN" && !list.length) return '<p class="muted">Wala pang Promissory Note. Lalabas ito kapag may LOAN RELEASE – REGULAR o bonus advance (RELEASED) sa Excel.</p>';
   if ((!Object.keys(ST.accounts).length || !("start" in ST)) && L.who !== "A") return '<p class="muted">Basahin muna ang Excel sa <b>UPDATE</b> ▸ <b>1 · Excel</b>.</p>';  // "start" comes with the first R4 read
   if (!list.length) return '<p class="muted">Walang tugma sa sulat na ito ngayon.</p>';
-  return list.map((t) => {
+  return byName(list, (t) => t.name).map(([name, l]) => pr("sulat", name, l[0].A && l[0].A.id, l.length > 1 ? l.length : "", l.map((t) => {
     const ek = k + "|" + t.key, sent = ltrLast(k, t.key), ed = (ST.letters.edit || {})[ek];
-    return '<div class="lr"><div class="nm">' + E(t.name) + '</div><div class="muted">' + E(t.info || "") + (sent ? " · <span class=ok>naipadala " + E(RT.stamp(sent)) + "</span>" : "") + "</div>" +
+    return '<div class="itm"><div class="muted">' + E(t.info || "") + (sent ? " · <span class=ok>naipadala " + E(RT.stamp(sent)) + "</span>" : "") + "</div>" +
       '<div class="row"><button class="btn pri" data-lt="send" data-k="' + E(t.key) + '">IPADALA KAY ' + E(firstName(t.first || t.name).toUpperCase()) + '</button><button class="btn sec" data-lt="save" data-k="' + E(t.key) + '">I-SAVE ANG JPEG</button></div>' +
       (t.it ? "" : '<details data-ed="' + E(ek) + '"><summary>Baguhin ang sulat para kay ' + E(firstName(t.first || t.name)) + (ed ? " (binago)" : "") + "</summary>" +
       '<textarea data-edt="' + E(ek) + '">' + E(ltrText(k, t).lines.join("\n")) + '</textarea><div class="row"><button class="btn sec" data-lt="keep" data-k="' + E(t.key) + '">I-SAVE ANG BINAGO</button>' +
       '<button class="btn lite" data-lt="back" data-k="' + E(t.key) + '">IBALIK SA TEMPLATE</button></div></details>') + "</div>";
-  }).join("");
+  }).join(""))).join("");
 }
 function lettersHTML() {
   const k = ST.letters.type in LTR ? ST.letters.type : "REM", L = LTR[k];
-  return '<section class="k k-sulat" id="s-sulat"><h2>Mga sulat</h2>' + rmsgHtml() + '<p class="muted">Pumili ng sulat. Lalabas ang mga taong para rito ayon sa Excel. Ginagawa rito ang JPEG, at ikaw ang magpapadala.</p>' +
+  return '<section id="s-sulat"><h2>Mga sulat</h2>' + tl("s-sulat", "<p>Pumili ng sulat. Lalabas ang mga taong para rito ayon sa Excel. Ginagawa rito ang JPEG, at ikaw ang magpapadala.</p>") + rmsgHtml() +
     '<label for="lt">Sulat</label><select id="lt">' + Object.entries(LTR).map(([kk, v]) => '<option value="' + kk + '"' + (kk === k ? " selected" : "") + ">" + E(v.name) + "</option>").join("") + "</select>" +
     (L.who === "B" || L.who === "I" ? '<label style="font-weight:400"><input type="checkbox" id="lall"' + (ST.letters.all ? " checked" : "") + "> Ipakita ang lahat ng " + (L.who === "B" ? "borrower" : "investor") + "</label>" : "") +
     (k === "YES" ? '<label for="lyr">Taon</label><input type="number" id="lyr" min="2020" max="2100" value="' + E(String(ST.letters.year || String(ST.asof || RT.ymd(Date.now())).slice(0, 4))) + '">' : "") +
@@ -2175,13 +2471,13 @@ function appLinesA(a) {
 function appsHTML() {
   const list = Object.values(ST.apps || {}).sort((a, b) => b.at - a.at), link = APP_LINK();
   const chip = (p) => p.status === "APRUBADO" ? '<span class="chip c-SIGNED">APRUBADO</span>' : p.status === "HINDI APRUBADO" ? '<span class="chip c-VOID">HINDI APRUBADO</span>' : '<span class="chip c-PENDING">BAGO</span>';
-  return '<section class="k k-app" id="s-app"><h2>Mga loan application</h2><p class="muted">Ipadala ang link sa gustong umutang. Pagkapadala nila, i-download ang sagot ng <b>Passbook Signatures</b> at piliin sa <b>UPDATE</b> ▸ <b>2 · Mga sagot mula sa Google Form</b>: lalabas sila rito.</p>' +
-    '<p><b>' + E(link) + '</b></p><div class="row"><button class="btn sec" id="apcl">KOPYAHIN ANG LINK</button><button class="btn sec" id="apcm">KOPYAHIN ANG MENSAHE</button></div>' +
+  return '<section id="s-app"><h2>Mga loan application</h2>' + tl("s-app", "<p>Ipadala ang link sa gustong umutang. Pagkapadala nila, i-download ang sagot ng <b>Passbook Signatures</b> at piliin sa <b>UPDATE</b> ▸ <b>2 · Mga sagot mula sa Google Form</b>: lalabas sila rito.</p>") +
+    '<p class="muted"><b>' + E(link) + '</b></p><div class="row"><button class="btn sec" id="apcl">KOPYAHIN ANG LINK</button><button class="btn sec" id="apcm">KOPYAHIN ANG MENSAHE</button></div>' +
     '<a class="btn lite" href="' + E(link) + '" target="_blank" rel="noopener">BUKSAN ANG FORM DITO (HARAPAN)</a><p id="apm" class="muted"></p>' +
-    (list.length ? list.map((p) => {
+    (list.length ? byName(list, appName).map(([name, l]) => pr("app", name, "", l.some((p) => p.status === "BAGO") ? "BAGO" : "", l.map((p) => {
       const a = p.a, nm = appName(p), ok = p.status === "APRUBADO";
-      return '<div class="lr"><div class="nm">' + E(nm) + " " + chip(p) + '</div><div class="muted">' + E(a.uri) + " · " + E(P$(a.amt)) + " · " + E(RT.stamp(p.at)) + "</div>" + '<p class="muted" data-apx="' + E(p.id) + '"></p>' +
-        '<details' + (p.id === AP_OPEN ? " open" : "") + '><summary>Buksan</summary><div class="apk">' + [["Mobile", a.mob], ["Messenger", a.msgr], ["Tirahan", a.addr], ["Paaralan / Opisina", a.sch], ["Posisyon", a.pos], ["Bangko", a.bank],
+      return '<div class="itm"><div>' + chip(p) + '</div><div class="muted">' + E(a.uri) + " · " + E(P$(a.amt)) + " · " + E(RT.stamp(p.at)) + "</div>" + '<p class="muted" data-apx="' + E(p.id) + '"></p>' +
+        '<div class="apk">' + [["Mobile", a.mob], ["Messenger", a.msgr], ["Tirahan", a.addr], ["Paaralan / Opisina", a.sch], ["Posisyon", a.pos], ["Bangko", a.bank],
           ["Net pay", P$(a.net)], ["GCash", a.gc + (a.gcn ? " (" + a.gcn + ")" : "")], ["Halaga", P$(a.amt)], ["Para sa", a.why], ["Ibang utang", a.debt]].filter((r) => r[1]).map((r) => "<b>" + E(r[0]) + "</b><span>" + E(r[1]) + "</span>").join("") + "</div>" +
         '<canvas class="sig" data-path="' + E(p.sig) + '"></canvas>' +
         '<div class="row"><button class="btn sec" data-ap="copy" data-id="' + E(p.id) + '">I-SAVE ANG KOPYA (JPEG)</button></div>' +
@@ -2194,8 +2490,8 @@ function appsHTML() {
           : '<label for="apa' + E(p.id) + '">Halagang aaprubahan</label><input type="number" id="apa' + E(p.id) + '" min="0" value="' + E(String(a.amt)) + '">' +
             '<label for="apr' + E(p.id) + '">Petsa ng release</label><input type="date" id="apr' + E(p.id) + '" value="' + E(RT.ymd(Date.now())) + '">' +
             '<div class="row"><button class="btn pri" data-ap="yes" data-id="' + E(p.id) + '">APRUBAHAN</button><button class="btn lite" data-ap="no" data-id="' + E(p.id) + '">HINDI APRUBADO</button></div>') +
-        "</details></div>";
-    }).join("") : '<p class="muted">Wala pang loan application.</p>') + "</section>";
+        "</div>";
+    }).join(""))).join("") : '<p class="muted">Wala pang loan application.</p>') + "</section>";
 }
 function appsBind() {
   const sec = $("#s-app"); if (!sec) return;
@@ -2288,12 +2584,15 @@ function xsDeal(X) {
   return { n };
 }
 function xsHTML() {
-  const head = '<section class="k k-scr" id="s-scr"><h2>Mystery Scratch &amp; Win</h2>';
+  const head = '<section id="s-scr"><h2>Mystery Scratch &amp; Win</h2>' + tl("s-scr", "<p>Isang card bawat napili, nasa sariling passbook nila. Ang may-ari ng passbook lang ang makakakaskas, at isang beses lang. Darating dito ang resulta kapag binasa mo ang mga sagot sa <b>UPDATE</b> ▸ <b>2 · Mga sagot mula sa Google Form</b>.</p>");
   if (!Object.keys(ST.accounts).length) return head + '<p class="muted">Basahin muna ang Excel.</p></section>';
   const X = xsState(), open = xsOpen(X), on = !!X.id && !X.off;
   const cards = Object.entries(X.cards).filter(([k]) => ST.accounts[k]).map(([k, c]) => ({ k, c, A: ST.accounts[k] }));
   const got = cards.filter((r) => r.c.done), paid = got.filter((r) => r.c.paid);
-  let h = head + '<p class="muted">Isang card bawat napili, nasa sariling passbook nila. Ang may-ari ng passbook lang ang makakakaskas, at isang beses lang. Darating dito ang resulta kapag binasa mo ang mga sagot sa <b>UPDATE</b> ▸ <b>2 · Mga sagot mula sa Google Form</b>.</p>';
+  const cardOf = (r) => "<div>CARD #" + E(r.c.no) + " · <b>" + E(RT.prizeText(r.c.amt)) + "</b></div>" +
+    (r.c.done ? '<div class="muted">NAKASKAS · ' + E(RT.stamp(r.c.done.at)) + "</div>" + (RT.prizeWin(r.c.amt) ? '<label class="xsw"><input type="checkbox" data-xpaid="' + E(r.k) + '"' + (r.c.paid ? " checked" : "") + "> <span>" + (xsIt(r.c.amt) ? "NAIBIGAY NA" : "BAYAD NA") + "</span></label>" : "")
+      : '<div class="muted">HINDI PA NAKAKASKAS</div>') + '<p class="muted" data-xpm="' + E(r.k) + '"></p>';
+  let h = head;
   h += '<div class="xsonoff ' + (on ? "on" : "off") + '" id="xstat"><b>' + (on ? "NAKA-ON" : "NAKA-OFF") + "</b> · " + E(on ? "Lalabas ang card sa passbook mula " + RT.dLabel(X.from) + " hanggang " + RT.dLabel(X.to) + "."
     : X.id ? "Nakatago sa passbook ang mga card." : "Walang lalabas sa passbook hangga't hindi mo naibibigay ang mga card.") + "</div>" +
     (X.id ? '<button class="btn ' + (on ? "lite" : "pri") + '" id="xonoff">' + (on ? "I-OFF ANG MYSTERY SCRATCH" : "I-ON ULIT") + "</button>" : "") + '<p id="xom" class="muted"></p>';
@@ -2307,15 +2606,14 @@ function xsHTML() {
     (open ? "" : '<button class="btn lite" id="xadd">DAGDAG NA PREMYO</button>') + '<p class="muted" id="xsum">' + E(xsSumLine(X)) + "</p>";
   const accts = Object.values(ST.accounts).filter(listed).sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
   h += '<p class="slg">Sino ang may card</p>' + accts.map((A) => { const fixed = open && X.cards[A.key];
-    return '<label class="xsw"><input type="checkbox" data-xw="' + E(A.key) + '"' + (X.who[A.key] || fixed ? " checked" : "") + (fixed ? " disabled" : "") + "> <span>" + E(A.name) + " <small>" +
-      E(A.type === "B" ? A.id : A.type === "I" ? "Co-investor" : "Taga-withdraw") + "</small></span></label>"; }).join("");
+    const r = cards.find((x) => x.k === A.key);
+    return '<div class="xsk"><label class="xsw"><input type="checkbox" data-xw="' + E(A.key) + '"' + (X.who[A.key] || fixed ? " checked" : "") + (fixed ? " disabled" : "") + "> <span>" + E(A.name) + " <small>" +
+      E(A.type === "B" ? A.id : A.type === "I" ? "Co-investor" : "Taga-withdraw") + "</small></span></label>" + (r ? cardOf(r) : "") + "</div>"; }).join("");
   h += '<button class="btn pri" id="xdeal">' + (open ? "IBIGAY SA MGA BAGONG NAPILI" : X.id ? "I-SHUFFLE ULIT AT IBIGAY ANG MGA CARD" : "I-SHUFFLE AT IBIGAY ANG MGA CARD") + '</button><p id="xsm" class="muted"></p>';
   h += '<button class="btn sec" id="xtry">SUBUKAN ANG CARD</button>';
   h += '<label for="xsmsg">Mensahe para sa Messenger</label><textarea id="xsmsg" rows="4">' + E(X.msg || XS_MSG) + '</textarea><button class="btn sec" id="xcopy">KOPYAHIN ANG MENSAHE</button><p id="xcm" class="muted"></p>';
-  if (cards.length) h += '<p class="slg">Mga card</p>' + cards.sort((a, b) => a.A.name.localeCompare(b.A.name)).map((r) =>
-    '<div class="lr"><div class="nm">' + E(r.A.name) + "</div><div>CARD #" + E(r.c.no) + " · <b>" + E(RT.prizeText(r.c.amt)) + "</b></div>" +
-    (r.c.done ? '<span class="xsc ok">NAKASKAS · ' + E(RT.stamp(r.c.done.at)) + "</span>" + (RT.prizeWin(r.c.amt) ? '<label class="xsw"><input type="checkbox" data-xpaid="' + E(r.k) + '"' + (r.c.paid ? " checked" : "") + "> <span>" + (xsIt(r.c.amt) ? "NAIBIGAY NA" : "BAYAD NA") + "</span></label>" : "")
-      : '<span class="xsc">HINDI PA NAKAKASKAS</span>') + '<p class="muted" data-xpm="' + E(r.k) + '"></p></div>').join("");
+  const gone = cards.filter((r) => !listed(r.A)); // a card of someone no longer in the list above
+  if (gone.length) h += '<p class="slg">Mga card</p>' + gone.sort((a, b) => a.A.name.localeCompare(b.A.name)).map((r) => '<div class="xsk"><div class="nm">' + E(r.A.name) + "</div>" + cardOf(r) + "</div>").join("");
   return h + "</section>";
 }
 function xsBind() {
@@ -2378,14 +2676,16 @@ function bind() {
     const f = e.target.files[0]; if (!f) return; $("#xlm").textContent = "Binabasa ang Excel…";
     try {
       const bytes = new Uint8Array(await f.arrayBuffer());
-      const X = readExcel(bytes);
+      const X = readExcel(bytes), when = await xlSaved(bytes);
+      if (ST.asof && X.set.asof && (X.set.asof < ST.asof || (when && ST.excelMod && when < ST.excelMod)) && !(await xlAsk(f.name, X.set.asof, when))) { $("#xlm").textContent = ""; $("#xl").value = ""; $("#xl").click(); return; }
+      $("#xlm").textContent = "Binabasa ang Excel…";
       paidNone(X); /* R18:NOPAY */
       SX.bytes = bytes; SX.book = null; SX.list = null; SX.files = {};
       let qr = null; try { SX.book = await bookOpen(bytes); qr = await payQrOf(SX.book); } catch (_) { qr = null; }
       if (qr) ST.payQr = qr; else delete ST.payQr; // R8:QR no QR on the slip of this Excel, no QR in the passbooks
       Object.keys(ST.accounts).forEach((k) => { if (!X.accts[k]) X.accts[k] = Object.assign({}, ST.accounts[k], { status: "WALA NA SA EXCEL" }); });
       ST.views = X.views;
-      ST.accounts = X.accts; ST.own = X.own || null; ST.co = { name: X.set.co, tagline: X.set.tagline, pay: X.set.pay, grace: X.set.grace }; /* R16:GRACE the days to settle a shortfall after the salary comes in, from SETTINGS (PayGrace) */ ST.asof = X.set.asof; ST.start = X.set.start; ST.period = X.set.activeLbl; ST.excelAt = Date.now(); ST.rate = X.set.rate;
+      ST.accounts = X.accts; ST.own = X.own || null; ST.co = { name: X.set.co, tagline: X.set.tagline, pay: X.set.pay, grace: X.set.grace }; /* R16:GRACE the days to settle a shortfall after the salary comes in, from SETTINGS (PayGrace) */ ST.asof = X.set.asof; ST.start = X.set.start; ST.period = X.set.activeLbl; ST.excelAt = Date.now(); ST.excelMod = when; ST.rate = X.set.rate;
       await refreshLinks();
       $("#xlm").textContent = "Ginagawa ang mga slip para sa passbook…";
       let sl = { n: 0, bad: [] }; try { sl = await slipsMake(); } catch (_) {} // R9:SLIP after the accounts of this Excel are in
@@ -2396,18 +2696,19 @@ function bind() {
         (qr ? " Kasama ang QR na pambayad sa passbook ng mga borrower." : " Walang nakitang QR sa slip ng borrower sa Excel, kaya walang QR sa passbook.") +
         " Kasama ang slip ng " + sl.n + " borrower." + (sl.bad.length ? " Hindi naisama ang slip ni: " + sl.bad.join(", ") + "." : "");
       here("#xlm", '<span class="ok">Nabasa ang Excel · ' + E(RT.stamp(Date.now())) + ".</span> " + E(txt) + (nokey.length ? ' <span class="bad">Walang tamang PASSBOOK KEY sa Excel: ' + E(nokey.join(", ")) + ".</span>" : "") + " " + E(saveHint()));
-      main();
-    } catch (err) { $("#xlm").innerHTML = '<span class="bad">Hindi nabasa ang Excel: ' + E(err.message || err) + "</span>"; }
+      UP.res = { 1: HERE.html }; UP.done = { 1: 1 }; UP.step = 2;
+      main(); $("#tabtop").scrollIntoView();
+    } catch (err) { $("#xlm").innerHTML = "<b>" + E(f.name) + '</b><br><span class="bad">Hindi nabasa ang Excel: ' + E(err.message || err) + "</span>"; }
   };
   $("#rs").onchange = async (e) => {
     const files = Array.from(e.target.files || []); if (!files.length) return;
     $("#rsm").textContent = "Binabasa ang file…";
-    const t = { sig: 0, ask: 0, bad: 0, old: 0, app: 0, scr: 0, rows: 0 }, unread = [];
+    const t = { sig: 0, ask: 0, bad: 0, old: 0, app: 0, scr: 0, rows: 0 }, unread = [], wrong = [];
     for (const f of files) {
-      let texts = [], got = 0;
+      let texts = [], got = 0, off = 0;
       try { texts = /\.zip$/i.test(f.name) || /zip/i.test(f.type) ? await unzipCsv(f) : [await f.text()]; } catch (_) { texts = []; }
-      for (const tx of texts) { const r = await applyResponses(tx); Object.keys(t).forEach((k) => (t[k] += r[k] || 0)); got += r.rows || 0; }
-      if (!got) unread.push(f.name);
+      for (const tx of texts) { const r = await applyResponses(tx); Object.keys(t).forEach((k) => (t[k] += r[k] || 0)); got += r.rows || 0; off += r.shape || 0; }
+      if (off) wrong.push(f.name); else if (!got) unread.push(f.name);
     }
     await draft();
     const parts = ["Bagong pirma: " + t.sig, "bagong tanong o tutol: " + t.ask];
@@ -2417,9 +2718,11 @@ function bind() {
     let h = t.rows ? '<span class="ok">Nabasa ang file · ' + E(RT.stamp(Date.now())) + ".</span> " + E(parts.join(" · ") + ".") : "";
     if (t.bad) h += ' <span class="bad">Hindi tugma (hindi tinanggap): ' + t.bad + ".</span>";
     if (unread.length) h += ' <span class="bad">Walang sagot ng Google Form sa ' + E(unread.join(", ")) + ".</span>";
+    if (wrong.length) h += ' <span class="bad">Hindi ito sagot ng dalawang form, kaya hindi binasa: ' + E(wrong.join(", ")) + ".</span>";
     if (t.sig + t.ask + t.app + t.scr) h += " " + E(saveHint());
-    here("#rsm", h); main();
+    here("#rsm", h); UP.res[2] = h; if (t.rows && !t.bad && !unread.length && !wrong.length) { UP.done[2] = 1; UP.step = 3; } main();
   };
+  $("#rskip").onclick = () => { UP.step = 3; stepShow(); $("#tabtop").scrollIntoView(); };
   document.querySelectorAll("[data-solve]").forEach((b) => (b.onclick = async () => {
     const [id, i] = [b.dataset.solve.slice(0, b.dataset.solve.lastIndexOf("|")), Number(b.dataset.solve.split("|").pop())];
     const it = ST.items[id], c = it.concerns[i], ta = document.querySelector('[data-reply="' + b.dataset.solve.replace(/"/g, '\\"') + '"]');
@@ -2466,7 +2769,7 @@ function bind() {
     const text = await build();
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = "data.json"; document.body.appendChild(a); a.click(); a.remove();
     $("#dlm").textContent = "Na-download ang data.json (" + Math.round(text.length / 1024) + " KB). I-upload ito sa GitHub para ma-update ang lahat ng passbook.";
-    UNSAVED = false; tabMark();
+    UNSAVED = false; UP.done[3] = 1; stepShow(); tabMark();
   };
 }
 boot();

@@ -35,6 +35,18 @@
   };
   RT.itemHash = async (it) => RT.b64u(await RT.sha(JSON.stringify([it.id, it.title, it.lines]))).slice(0, 16);
 
+
+  /* ---------- the seal of data.json: RT Admin signs it with a key that only its password opens ---------- */
+  const EC = { name: "ECDSA", namedCurve: "P-256" }, SG = { name: "ECDSA", hash: "SHA-256" };
+  const bare = (D) => { const o = Object.assign({}, D); delete o.seal; return enc.encode(JSON.stringify(o)); };
+  RT.sealKey = async () => { const k = await crypto.subtle.generateKey(EC, true, ["sign", "verify"]); return { jwk: await crypto.subtle.exportKey("jwk", k.privateKey), pub: RT.b64u(await crypto.subtle.exportKey("raw", k.publicKey)) }; };
+  RT.sealMake = async (sk, D) => { const k = await crypto.subtle.importKey("jwk", sk.jwk, EC, false, ["sign"]); return { v: 1, pub: sk.pub, sig: RT.b64u(await crypto.subtle.sign(SG, k, bare(D))) }; };
+  RT.sealOk = async (D, pub) => { // pub: the public key as the reader knows it from a part locked for them
+    const s = D && D.seal; if (!s && !pub) return true; // a file from before the seal
+    if (!s || !pub || s.pub !== pub) return false;
+    try { return await crypto.subtle.verify(SG, await crypto.subtle.importKey("raw", RT.ub64u(pub), EC, false, ["verify"]), RT.ub64u(s.sig), bare(D)); } catch (_) { return false; }
+  };
+
   /* ---------- text ---------- */
   RT.esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   RT.peso = (n) => {
@@ -183,18 +195,18 @@
   RT.prizeWin = (v) => (typeof v === "string" ? !!v.trim() : +v > 0);
   RT.scratchLabel = (no, amt) => "MYSTERY SCRATCH · CARD #" + no + " · " + RT.prizeText(amt);
   const XS_CSS = '.xs{color:#2f3542;text-align:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding:8px 2px 4px}' +
-    ".xs .xs-b{display:inline-block;background:#ffeaa7;color:#d35400;font-weight:800;font-size:13px;padding:5px 12px;border-radius:20px;margin-bottom:8px}" +
+    ".xs .xs-b{display:inline-block;background:#ffeaa7;color:#d35400;font-weight:800;font-size:15px;padding:5px 12px;border-radius:20px;margin-bottom:8px}" +
     ".xs h2.xs-h{margin:4px 0 6px;font-size:22px;font-weight:900;line-height:1.25;color:#2f3542;letter-spacing:0;text-transform:none}" +
-    ".xs .xs-s{margin:0 0 16px;font-size:14px;color:#57606f}" +
+    ".xs .xs-s{margin:0 0 16px;font-size:15px;color:#57606f}" +
     ".xs .xs-w{position:relative;width:270px;height:165px;margin:0 auto 14px;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#fff9e6,#ffeaa7);border:3px dashed #ffa502;box-shadow:inset 0 0 12px rgba(0,0,0,.12)}" +
     ".xs .xs-p{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1}" +
     ".xs .xs-a{font-size:46px;font-weight:900;color:#e84118;line-height:1.1}.xs .xs-a.bk{font-size:28px;color:#747d8c}" +
     ".xs .xs-a.it{font-size:32px;padding:0 12px;overflow-wrap:anywhere}.xs .xs-a.it2{font-size:24px}.xs .xs-a.it3{font-size:19px}" +
-    ".xs .xs-l{font-size:13px;font-weight:800;color:#2f3542;margin-top:4px}" +
+    ".xs .xs-l{font-size:15px;font-weight:800;color:#2f3542;margin-top:4px}" +
     ".xs .xs-w canvas{position:absolute;inset:0;z-index:2;width:270px;height:165px;touch-action:none;cursor:crosshair}" +
     ".xs .xs-st{background:#f1f2f6;border-radius:12px;padding:10px 12px;font-size:15px;font-weight:700;color:#2f3542}" +
     ".xs .xs-st.win{background:#d4edda;color:#155724}.xs .xs-st.lock{background:#ffeaa7;color:#b33939}" +
-    ".xs .xs-n{margin-top:10px;font-size:14px;color:#1e90ff;font-weight:800}.xs .xs-n:empty{display:none}" +
+    ".xs .xs-n{margin-top:10px;font-size:15px;color:#2f3542;font-weight:800}.xs .xs-n:empty{display:none}" +
     ".xs .xs-c{margin-top:12px;background:#2f3542;color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:700;cursor:pointer;width:100%;min-height:48px}" +
     "#xsConf{position:fixed;inset:0;pointer-events:none;z-index:999}";
   RT.scratchCard = function (host, o) { // o: {no, amt, locked, note, closeText, onFirst, onReveal, onClose}
@@ -218,7 +230,7 @@
     const g = x.createLinearGradient(0, 0, 270, 165); g.addColorStop(0, "#bdc3c7"); g.addColorStop(0.5, "#ecf0f1"); g.addColorStop(1, "#95a5a6");
     x.fillStyle = g; x.fillRect(0, 0, 270, 165);
     x.fillStyle = "#2f3542"; x.font = "bold 17px sans-serif"; x.textAlign = "center"; x.fillText("✨ KASKASIN DITO ✨", 135, 80);
-    x.font = "12px sans-serif"; x.fillText("Card #" + o.no + " • 1 Scratch Only", 135, 102);
+    x.font = "15px sans-serif"; x.fillText("Card #" + o.no + " • 1 Scratch Only", 135, 102);
     let down = false, first = false, done = false;
     const pos = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * 270 / r.width, (e.clientY - r.top) * 165 / r.height]; };
     function reveal() {

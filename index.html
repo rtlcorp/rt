@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wGPZyYLKbL7QRxuHey7JJ1SGwKFcvXqRU2LC6GGEoCQ=' 'sha256-NOM9ony3BVhb7t1U/QEaRdf9MLRueRLf8md2VzvkFBg=' 'sha256-M3nhqjlgS980FfbK0OPAgnvdF8LJZeJTKTeCj6jErn0='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://docs.google.com; base-uri 'none'; form-action 'none'">
 <script>
 /* PHONE SIZE: on a phone set to Chrome's "Desktop site", the page is laid out 980 px wide and shrunk to fit, so everything looks tiny.
    On a touch screen, when the page is laid out wider than the screen itself, zoom it back to the screen's own width (normal phones: no change). */
@@ -23,142 +24,141 @@
 <meta name="theme-color" content="#0B2550">
 <title>RT Passbook</title>
 <style>
-/* VOICE: a trusted passbook from the lender, plain Filipino, large and calm for older readers
-   IDEA: the old bank passbook: navy cover with gold lettering, ruled paper pages, rubber stamps
-   PICTURE: the cover with the holder's name, then the stamped list of what to sign
-   COLOUR and TYPE: RT navy and gold on warm paper; Georgia for the cover, Arial for everything else
-   LAYOUT: one column up to 560px: cover, ngayong sweldo, balanse, pipirmahan, kasaysayan */
-:root{--navy:#0B2550;--navy2:#071B3F;--gold:#B8873F;--gold2:#8C6424;--goldl:#D9B26A;--paper:#FFFDF8;--cream:#F6EFDF;--line:#E6DCC6;--ink:#1B2333;--muted:#5B6475;--green:#1E7B34;--red:#B42318;--amber:#9A4A00}
+/* The passbook on a phone: a white page, one ink (the navy of the name on the logo) and the gold of its letters.
+   Money sums stand over a double gold rule, as in a ledger. Red is only for a due past its day. */
+:root{--ink:#0B2550;--soft:#46587A;--gold:#B8873F;--gold2:#7A5518;--rule:#DDD6C6;--late:#B42318;--navy:var(--ink)}
 *{box-sizing:border-box;min-width:0}
-html{background:#E9E2D2}
-body{margin:0;color:var(--ink);font:17px/1.5 Arial,"Helvetica Neue",Roboto,sans-serif;overflow-x:clip}
-.book{max-width:560px;margin:0 auto;background:var(--paper);min-height:100vh;box-shadow:0 0 0 1px var(--line)}
-.cover{background:var(--navy);color:#fff;padding:28px 22px 26px;position:relative;overflow:hidden}
-.cover:after{content:"";position:absolute;inset:10px;border:1.5px solid rgba(217,178,106,.55);border-radius:6px;pointer-events:none}
-.co{color:var(--goldl);font-weight:700;letter-spacing:.04em;font-size:15px}
-.tag{color:#C9D3E6;font-size:13px;margin-top:2px}
-.pb{font:700 40px/1.05 Georgia,"Times New Roman",serif;margin:18px 0 6px;color:#fff}
-.who{font-size:21px;font-weight:700}
-.sub{color:#C9D3E6;font-size:15px}
-.asof{display:inline-block;margin-top:12px;background:rgba(255,255,255,.1);border-radius:999px;padding:4px 12px;font-size:14px;color:#E8EDF7}
-.band{padding:20px 18px}
-h2{font:700 15px/1.2 Arial,sans-serif;color:var(--gold2);letter-spacing:.06em;margin:4px 0 12px;text-transform:uppercase}
-.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px}
-.big{font:700 34px/1.1 Arial,sans-serif;color:var(--navy);white-space:nowrap}
-.bigl{color:var(--muted);font-size:15px}
+html{background:#fff}
+body{margin:0;color:var(--ink);background:#fff;font:17px/1.5 Arial,"Helvetica Neue",Roboto,sans-serif;overflow-x:clip}
+.book{max-width:600px;margin:0 auto;background:#fff;min-height:100vh}
+[hidden],.sv{display:none!important}
+.hd{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:3px double var(--gold)}
+.hd img{flex:none;width:52px;height:52px;border-radius:50%}
+.hd div{flex:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;line-height:1.35}
+.hd b{font-size:18px;overflow-wrap:anywhere}.hd span{font-size:15px;color:var(--soft)}
+.tag,.sub{color:var(--soft);font-size:15px}
+.pb{font:700 26px/1.2 Georgia,"Times New Roman",serif}
+.hd .pb,.hd .sub{flex:1 1 100%}
+.band{padding:18px}
+h2{font:700 19px/1.3 Georgia,"Times New Roman",serif;margin:0 0 12px}
+.card{background:#fff;padding:0}
+.big{font:700 38px/1.15 Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bigl{color:var(--soft);font-size:16px}
+.first .bigl:not(:first-child){margin-top:16px}
 .rows{margin-top:12px}
-.r{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px dashed var(--line)}
-.r>span:first-child{flex:1 1 auto}.r .n{flex:none;text-align:right}
-.card>.rows:first-child{margin-top:0}.card>.rows:first-child>.r:first-child{border-top:0;padding-top:0}
-.r b{white-space:nowrap}
-.r.tot{border-top:2px solid var(--navy);font-weight:700}
-.r.less{background:#166534;color:#fff;font-weight:700;border-top:0;border-radius:8px;padding:9px 10px;margin:4px -6px}
-.r .n{white-space:nowrap;font-variant-numeric:tabular-nums}
-.chip{display:inline-block;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:700}
-.ok{background:#E3F4E6;color:var(--green)}.wait{background:#FFF0D9;color:var(--amber)}.bad{background:#FDE8E6;color:var(--red)}.calm{background:#E8EDF7;color:var(--navy)}
-.alert{display:flex;gap:12px;align-items:center;background:var(--gold);color:#fff;border-radius:10px;padding:14px 16px;font-weight:700;border:0;width:100%;font-size:17px;text-align:left;min-height:56px;cursor:pointer}
-.alert span{flex:1}
-.bars{display:grid;gap:10px;margin-top:6px}
-.bar{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.r{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid var(--rule)}
+.r>span:first-child{flex:1 1 auto}.r .n{flex:none;max-width:62%;text-align:right;font-variant-numeric:tabular-nums}
+.r.tot{font-weight:700;border-top:1px solid var(--ink);border-bottom:4px double var(--gold)}
+.r.less{font-weight:700}
+.r.late,.late{color:var(--late);font-weight:700}
+.chip{display:inline-block;font-size:16px;font-weight:700}
+.bars{display:grid;gap:12px;margin-top:6px}
+.bar{display:grid;grid-template-columns:66px minmax(0,1fr);gap:10px;align-items:center;font-size:15px}
 .trk{display:grid;gap:4px}
-.b1,.b2{height:12px;border-radius:3px}
-.b1{background:var(--cream);border:1.5px solid var(--gold)}
-.b2{background:var(--navy)}
-.legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-top:10px}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:6px}
-.item{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px;font:inherit;color:inherit;cursor:pointer;position:relative;min-height:64px}
-.item .t{font-weight:700;padding-right:116px}
-.item .m{color:var(--muted);font-size:15px;margin-top:2px}
-.stampx{position:absolute;right:12px;top:12px;border:2.5px solid currentColor;border-radius:6px;padding:2px 8px;font:700 13px/1.3 Arial,sans-serif;transform:rotate(-6deg);letter-spacing:.04em;background:rgba(255,255,255,.7)}
-.s-SIGNED{color:var(--green)}.s-DEEMED{color:var(--gold2)}.s-PENDING{color:var(--red)}.s-CONCERN{color:var(--amber)}.s-VOID{color:#8A93A3}
-.hist{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.hist li{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:10px;padding:12px 14px;align-items:start;border-top:1px solid var(--line)}
-.hist li:first-child{border-top:0}
-.hist .d{color:var(--muted);font-size:14px;line-height:1.3}
-.hist .x{font-size:16px;line-height:1.35}
-.hist .x small{display:block;color:var(--muted);font-size:13px}
+.b1,.b2{height:12px}
+.b1{border:1.5px solid var(--gold)}
+.b2{background:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;color:var(--soft);margin-top:12px}
+.legend i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:6px}
+/* the rows of the first screen */
+.menu{display:block;border-top:1px solid var(--rule)}
+.menu button,.item{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 0;border:0;border-bottom:1px solid var(--rule);background:none;color:var(--ink);font:700 17px/1.3 Arial,sans-serif;text-align:left;cursor:pointer}
+.menu button:after{content:"";flex:none;width:9px;height:9px;margin:0 4px 0 auto;border:solid var(--gold);border-width:2.5px 2.5px 0 0;transform:rotate(45deg)}
+.menu .n{margin-left:auto;font-variant-numeric:tabular-nums}.menu .n+*{margin-left:0}
+.menu button:has(.n):after{margin-left:0}
+.menu small{display:block;font-weight:400;font-size:15px;color:var(--soft)}
+.alert{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--ink);color:#fff;border:0;border-bottom:4px solid var(--gold);width:100%;font:700 18px/1.3 Arial,sans-serif;text-align:left;min-height:58px;padding:10px 16px;margin:18px 0 0;cursor:pointer}
+.bk{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--rule);padding:4px 10px}
+.bk button{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 10px;border:0;background:none;color:var(--ink);font:700 16px Arial,sans-serif;cursor:pointer}
+.bk button:before{content:"";width:10px;height:10px;border:solid var(--gold);border-width:0 0 2.5px 2.5px;transform:rotate(45deg)}
+#tabtop{height:0}
+/* the slip, laid out for the phone */
+.ps{cursor:zoom-in;font-size:17px}
+.ps .pt{font:700 21px/1.3 Georgia,"Times New Roman",serif;text-align:center;margin:0}
+.ps .pc{text-align:center;margin:0 0 4px;font-size:16px;color:var(--soft)}
+.ps h3{font:700 16px/1.3 Arial,sans-serif;margin:20px 0 0;padding:0 0 6px;border-bottom:2px solid var(--gold)}
+.ps p{margin:0;padding:9px 0}
+.ps .l{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--rule)}
+.ps .l span{flex:1 1 45%}.ps .l b{flex:0 1 auto;max-width:62%;text-align:right;font-weight:400;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ps .l.t span,.ps .l.t b{font-weight:700}
+.ps table{width:100%;border-collapse:collapse;font-size:16px;font-variant-numeric:tabular-nums}
+.ps td,.ps th{padding:9px 0 9px 8px;border-bottom:1px solid var(--rule);text-align:right;vertical-align:top}
+.ps td:first-child,.ps th:first-child{text-align:left;padding-left:0}
+/* papers to sign */
+.item{display:block;font-weight:400;padding:14px 0}
+.item .t{font-weight:700}
+.item .m{color:var(--soft);font-size:16px;margin-top:2px}
+.stampx{display:inline-block;margin-top:4px;padding:1px 10px;border:2px solid var(--gold);font:700 15px/1.4 Arial,sans-serif}
+.s-PENDING{background:var(--ink);border-color:var(--ink);color:#fff}
+.hist{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.hist li{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:10px;padding:12px 0;align-items:start;border-bottom:1px solid var(--rule)}
+.hist .d{color:var(--soft);font-size:15px;line-height:1.4}
+.hist .x{font-size:16px;line-height:1.4}
+.hist .x small{display:block;color:var(--soft);font-size:15px}
 .hist .a{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
-.hist .in{color:var(--green)}.hist .out{color:var(--navy)}
-.empty{color:var(--muted);font-size:15px;padding:12px 2px}
-.foot{padding:18px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+.empty{color:var(--soft);font-size:16px;padding:12px 0}
+.foot{padding:18px;color:var(--soft);font-size:15px;border-top:1px solid var(--rule);overflow-wrap:anywhere}
 .msg{padding:48px 22px;text-align:center}
 .msg p{font-size:18px}
-/* R5:SCRATCH Mystery Scratch & Win: her orange card on the passbook, green once scratched */
-.xsb{display:flex;gap:12px;align-items:center;width:100%;min-height:68px;border:0;border-radius:12px;padding:12px 16px;background:linear-gradient(135deg,#ffa502,#ff6348);color:#fff;font:inherit;font-size:17px;text-align:left;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.18)}
-.xsb.done{background:linear-gradient(135deg,#2ed573,#1e90ff)}.xsb .xsi{font-size:30px;flex:none}.xsb .xst{flex:1}.xsb b{display:block;font-weight:900;font-size:18px}.xsb small{display:block;font-size:15px}
-/* sheet */
-.sheet{position:fixed;inset:0;background:rgba(7,27,63,.55);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-top:20px;z-index:9}
+/* the pane over the page */
+.sheet{position:fixed;inset:0;background:rgba(11,37,80,.6);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-top:20px;z-index:9}
 html.lock{overflow:hidden}
-.sheet[hidden]{display:none}
-.pane{background:var(--paper);width:100%;max-width:560px;flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0;padding:0 18px 28px}
-.pane>.top{position:sticky;top:0;z-index:3;background:var(--paper);margin:0 -18px 8px;padding:12px 18px 8px;box-shadow:0 6px 8px -8px rgba(7,27,63,.3)}
+.pane{background:#fff;width:100%;max-width:600px;flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;border-top:4px solid var(--gold);padding:0 18px 28px}
+.pane>.top{position:sticky;top:0;z-index:3;background:#fff;margin:0 -18px 8px;padding:8px 18px;border-bottom:1px solid var(--rule)}
 .pane>#xsh{padding-top:18px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
-.close{border:0;background:var(--cream);color:var(--navy);font:700 16px Arial;border-radius:999px;min-width:48px;min-height:48px;padding:0 16px;cursor:pointer}
-.doc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin:10px 0}
-.doc h3{margin:0 0 10px;font:700 19px/1.3 Georgia,serif;color:var(--navy)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.close{border:2px solid var(--ink);background:#fff;color:var(--ink);font:700 16px Arial;min-width:48px;min-height:48px;padding:0 16px;cursor:pointer}
+.doc{padding:10px 0;margin:6px 0;border-bottom:4px double var(--gold)}
+.doc h3{margin:0 0 10px;font:700 20px/1.3 Georgia,"Times New Roman",serif}
 .doc p{margin:0 0 10px}
 .signers{margin:12px 0}
-.sg{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px dashed var(--line);font-size:15px}
-.padw{background:#fff;border:2px dashed var(--gold);border-radius:10px;position:relative;height:190px;touch-action:none}
+.sg{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--rule);font-size:16px}
+.padw{background:#fff;border:2px solid var(--ink);position:relative;height:190px;touch-action:none}
 .padw canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
-.padw .ph{position:absolute;left:14px;bottom:10px;color:#A9A08C;font-size:14px;pointer-events:none}
-.check{display:flex;gap:12px;align-items:flex-start;margin:14px 0;font-size:16px}
-.check input{width:26px;height:26px;flex:none;margin-top:2px}
-.btn{display:block;width:100%;min-height:54px;border-radius:10px;border:0;font:700 18px Arial,sans-serif;cursor:pointer;margin-top:10px}
-.pri{background:var(--navy);color:#fff}.pri:disabled{background:#9AA3B2;cursor:not-allowed}
-.sec{background:#fff;color:var(--navy);border:2px solid var(--navy)}
-.lite{background:var(--cream);color:var(--navy)}
-textarea{width:100%;min-height:110px;font:17px/1.4 Arial,sans-serif;padding:12px;border:2px solid var(--line);border-radius:10px}
-.note{font-size:14px;color:var(--muted);margin-top:8px}
-.thread{margin:10px 0;padding:10px 12px;border-left:4px solid var(--amber);background:#FFF8EC;border-radius:6px;font-size:15px}
-.thread.v{border-color:var(--navy);background:#EEF2F9}
-button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-/* loan application */
-.ap label{display:block;font-weight:700;font-size:16px;margin:14px 0 6px}
-.ap label small{font-weight:400;color:var(--muted)}
-.ap input[type=text],.ap input[type=tel],.ap input[type=number],.ap select{width:100%;min-height:52px;font:18px Arial,sans-serif;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.padw .ph{position:absolute;left:14px;bottom:10px;color:var(--soft);font-size:15px;pointer-events:none}
+.check{display:flex;gap:12px;align-items:center;min-height:48px;margin:14px 0;font-size:16px}
+.check input{width:28px;height:28px;flex:none;accent-color:var(--ink)}
+.btn{display:block;width:100%;min-height:54px;padding:8px 14px;border:2px solid var(--ink);font:700 17px/1.3 Arial,sans-serif;cursor:pointer;margin-top:12px}
+.pri{background:var(--ink);color:#fff}.pri:disabled{background:#fff;color:var(--soft);border-color:var(--rule);cursor:not-allowed}
+.sec,.lite{background:#fff;color:var(--ink)}.lite{border-color:var(--gold)}
+textarea{width:100%;min-height:110px;font:17px/1.4 Arial,sans-serif;color:var(--ink);padding:12px;border:2px solid var(--soft);border-radius:0}
+.note{font-size:15px;color:var(--soft);margin-top:10px}
+.thread{margin:10px 0;padding:4px 0 4px 14px;border-left:3px solid var(--rule);font-size:16px;overflow-wrap:anywhere}
+.thread.v{border-color:var(--gold)}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+/* the loan application */
+.ap label{display:block;font-weight:700;font-size:16px;margin:16px 0 6px}
+.ap label small{font-size:15px;font-weight:400;color:var(--soft)}
+.ap input[type=text],.ap input[type=tel],.ap input[type=number],.ap select{width:100%;min-height:52px;font:17px Arial,sans-serif;padding:10px 12px;border:2px solid var(--soft);border-radius:0;background:#fff;color:var(--ink)}
 .ap textarea{min-height:84px}
-.ap .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ap .two label{margin-top:0}
-.ap .due{margin-top:8px;padding:10px 12px;border-radius:10px;background:#EEF2F9;color:var(--navy);font-weight:700}
-.ap .miss{border-color:var(--red)!important}
-.ap label.check{font-weight:400;font-size:16px}
-.ap .err{color:var(--red);font-weight:700;margin-top:10px}
-.ap h3{font:700 15px/1.2 Arial,sans-serif;color:var(--gold2);letter-spacing:.06em;margin:22px 0 2px;text-transform:uppercase}
+.ap .due{margin-top:8px;padding:10px 0;border-bottom:4px double var(--gold);font-weight:700}
+.ap .miss{border-color:var(--late)!important}
+.ap label.check{display:flex;font-weight:400}
+.ap .err{color:var(--late);font-weight:700;margin-top:10px}
+.ap h3{font:700 19px/1.3 Georgia,"Times New Roman",serif;margin:28px 0 0}
 @media (prefers-reduced-motion:no-preference){.pane{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}}
-/* PROTECT: a web page cannot block screenshots or screen recording; these only discourage copying and make any copy traceable */
+/* a web page cannot block screenshots; these only discourage copying and make any copy traceable */
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}
 #wm{position:fixed;inset:0;pointer-events:none;z-index:50;background-repeat:repeat;opacity:1}
 .veil .book,.veil .sheet{filter:blur(18px)}
-/* MENU and GABAY: where each thing is, and how to use the passbook */
-.menu{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px 18px;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 3px 8px rgba(11,37,80,.07)}
-.menu button{position:relative;min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--navy);font:700 14px/1.15 Arial,sans-serif;padding:4px;cursor:pointer}
-.menu button.on{background:var(--navy);border-color:var(--navy);color:#fff}
-.menu .n{position:absolute;top:-7px;right:-5px;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font:700 13px/22px Arial,sans-serif;text-align:center;padding:0 5px}
-.tabs{display:flex;flex-direction:column;min-height:calc(100vh - var(--mh,124px));min-height:calc(100dvh - var(--mh,124px))}
-.tabs>section[hidden]{display:none}
-.tabs .foot{margin-top:auto}
-#savepb,.gabay details{scroll-margin-top:calc(var(--mh,124px) + 10px)}
-#copy,#a_copy{scroll-margin-top:10px}
-.payx{margin-top:12px;padding:12px 14px;border-radius:10px;background:#FFF8EC;border-left:4px solid var(--amber);font-size:15px}
-.gabay details{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
-.gabay summary{cursor:pointer;padding:14px 16px;font-weight:700;color:var(--navy);min-height:52px;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center}
+#copy,#a_copy,#savepb{scroll-margin-top:62px}
+.payx{margin-top:14px;padding:0 0 0 14px;border-left:3px solid var(--gold);font-size:16px}
+.gabay details{border-bottom:1px solid var(--rule);scroll-margin-top:62px}
+.gabay summary{cursor:pointer;padding:12px 0;font-weight:700;min-height:56px;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center}
 .gabay summary::-webkit-details-marker{display:none}
-.gabay summary:after{content:"+";font-size:22px;color:var(--gold2)}
-.gabay details[open] summary:after{content:"−"}
-.gabay ol,.gabay ul{margin:0;padding:0 16px 14px 36px}
+.gabay summary:after{content:"+";font-size:24px;color:var(--gold2)}
+.gabay details[open] summary:after{content:"\2212"}
+.gabay ol,.gabay ul{margin:0;padding:0 0 14px 24px}
 .gabay li{margin:6px 0}
-.gabay dl{margin:0;padding:0 16px 14px}
+.gabay dl{margin:0;padding:0 0 14px}
 .gabay dt{font-weight:700;margin-top:10px}
 .gabay dt:first-child{margin-top:0}
 .gabay dd{margin:2px 0 0}
-.gabay details>p{margin:0;padding:0 16px 14px}
+.gabay details>p{margin:0;padding:0 0 14px}
 .payqr #wm{display:none}
-img.keep.slipimg{margin:0 0 8px;background:#fff;cursor:zoom-in;height:auto}
-.zoomx{overflow:auto;overscroll-behavior:contain;max-height:74vh;max-height:calc(var(--vh,84vh) - 190px);border:1px solid var(--line);border-radius:8px;background:#fff;-webkit-overflow-scrolling:touch}
-.zoomx img.keep{width:230%;max-width:none;margin:0;border:0;border-radius:0}
+.zoomx{overflow:auto;overscroll-behavior:contain;max-height:74vh;max-height:calc(var(--vh,84vh) - 190px);border:1px solid var(--rule);background:#fff;-webkit-overflow-scrolling:touch}
+.zoomx img.keep{width:230%;max-width:none;margin:0;border:0}
 .note ol.how{margin:8px 0 0}
 .note a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .qr{text-align:center}
@@ -167,34 +167,206 @@ img.keep.slipimg{margin:0 0 8px;background:#fff;cursor:zoom-in;height:auto}
 .qr p{margin:0 0 6px}
 ol.how{margin:14px 0 0;padding:0 0 0 24px}
 ol.how li{margin:8px 0}
-.how+.note{font-size:15px}
-img.keep{display:block;width:100%;margin-top:10px;border:1px solid var(--line);border-radius:8px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+img.keep{display:block;width:100%;margin-top:10px;border:1px solid var(--rule);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 @media print{body *{display:none!important}body:after{content:"Hindi puwedeng i-print ang passbook.";display:block;padding:40px;font:20px Arial}}
-.vids{margin:0 0 16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--cream)}
-.vids>p:first-child{margin:0;font-weight:700;color:var(--navy);font-size:18px}
-.vid{display:flex;gap:14px;align-items:center;width:100%;min-height:64px;margin:10px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:700 17px/1.3 Arial,sans-serif;text-align:left;cursor:pointer}
-.vid .pl{flex:0 0 46px;height:46px;border-radius:50%;background:var(--navy);display:grid;place-items:center}
-.vid .pl:before{content:"";margin-left:5px;border-style:solid;border-width:10px 0 10px 16px;border-color:transparent transparent transparent var(--goldl)}
-.vid small{display:block;font-weight:400;font-size:14px;color:var(--muted)}
-.vtt{margin:4px 0 10px;color:var(--navy)}
-.vp{display:block;width:100%;max-height:calc(var(--vh,84vh) - 170px);background:#000;border-radius:10px}
-.own3{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}.own3 th{font-size:12px;font-weight:700;color:var(--muted);text-align:right;padding:0 0 6px 10px}.own3 td{border-top:1px solid var(--line);padding:9px 0;vertical-align:top}.own3 td.n{text-align:right;white-space:nowrap;font-weight:700;padding-left:10px;color:var(--navy)}
+.vids{margin:0 0 20px}
+.vids>p:first-child{margin:0;font-weight:700}
+.vid{display:flex;gap:14px;align-items:center;width:100%;min-height:64px;padding:10px 0;border:0;border-bottom:1px solid var(--rule);background:#fff;color:var(--ink);font:700 17px/1.3 Arial,sans-serif;text-align:left;cursor:pointer}
+.vid .pl{flex:0 0 44px;height:44px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center}
+.vid .pl:before{content:"";margin-left:4px;border-style:solid;border-width:9px 0 9px 14px;border-color:transparent transparent transparent var(--ink)}
+.vid small{display:block;font-weight:400;font-size:15px;color:var(--soft)}
+.vtt{margin:10px 0}
+.vp{display:block;width:100%;max-height:calc(var(--vh,84vh) - 170px);background:#000}
+.own3{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}.own3 th{font-size:15px;color:var(--soft);text-align:right;padding:0 0 6px 10px}.own3 td{border-top:1px solid var(--rule);padding:9px 0;vertical-align:top}.own3 td.n{text-align:right;white-space:nowrap;font-weight:700;padding-left:10px}
 </style>
+<script>
+window.KXGUARD = { leave: true };
+/* kxguard.js
+   The page shows nothing while a capture key is down or the window is left.
+   Put it in the top page. It finds the frames of the same site by itself.
+   window.KXGUARD = { leave: false } keeps the page on when the window is left. */
+(function () {
+  'use strict';
+  // In a frame of the same site there is nothing to do: the top page does it.
+  try { if (window.top !== window && window.top.document) return; } catch (e) {}
+  if (window.kxguardOn) return;
+  window.kxguardOn = true;
+
+  var WAIT = 700;    // the page comes back this long after all is calm
+  var LOST = 10;     // waits with no word from a plain key: its keyup was lost
+  var MODS = ['meta', 'control', 'shift', 'alt'];
+  var CSS = '@media screen{html.kxblank,html.kxblank *{visibility:hidden!important}}';
+  var on = false, held = {}, timer = 0, silent = 0, seen = null;
+
+  // An error in here must never reach the page.
+  function safe(fn) {
+    return function (e) { try { fn(e); } catch (x) {} };
+  }
+
+  function leave() {
+    var g = window.KXGUARD;
+    return !(g && g.leave === false);
+  }
+  // The device's own picker of a date, a time, a file or a list takes the focus too: nobody has left.
+  function picking() {
+    var a = document.activeElement;
+    try { while (a && a.tagName === 'IFRAME' && a.contentDocument) a = a.contentDocument.activeElement; } catch (e) {}
+    return !!a && (a.tagName === 'SELECT' || (a.tagName === 'INPUT' && /^(date|time|month|week|datetime-local|file|color)$/.test(a.type)));
+  }
+  function away() { return document.hidden || (!document.hasFocus() && !picking()); }
+  function calm() { return !Object.keys(held).length && !(leave() && away()); }
+
+  // Puts the page as "on" says: one style in the head, one class on html.
+  function put() {
+    var s = document.getElementById('kxguard');
+    if (!s) {
+      s = document.createElement('style');
+      s.id = 'kxguard';
+      s.textContent = CSS;
+      (document.head || document.documentElement).appendChild(s);
+    }
+    var c = document.documentElement.classList;
+    if (c.contains('kxblank') !== on) c.toggle('kxblank', on);
+  }
+  function hide() {
+    on = true;
+    put();
+    count();
+  }
+
+  // The wait starts again at each call. It must be calm at both ends of it.
+  // While the page is blank this never stops, so a lost event cannot hold it.
+  function count() {
+    clearTimeout(timer);
+    if (!on) return;
+    var was = calm();
+    timer = setTimeout(safe(function () {
+      if (was && calm()) { on = false; put(); return; }
+      if (++silent >= LOST && !MODS.some(function (m) { return held[m]; })) held = {};
+      count();
+    }), WAIT);
+  }
+
+  function name(e) {
+    var k = String(e.key || '').toLowerCase(), c = String(e.code || '').toLowerCase();
+    if (k === 'os' || /^(meta|os)(left|right)$/.test(c)) return 'meta';
+    if (k === 'printscreen' || c === 'printscreen') return 'printscreen';
+    return MODS.indexOf(k) < 0 ? c || k : k;
+  }
+  // The event itself says if Ctrl, Shift, Alt or Command is down.
+  function flags(e) {
+    MODS.forEach(function (m) {
+      if (e[m === 'control' ? 'ctrlKey' : m + 'Key']) held[m] = 1;
+      else delete held[m];
+    });
+  }
+
+  var down = safe(function (e) {
+    var n = name(e);
+    silent = 0;
+    flags(e);
+    if (!/lock$/.test(n)) held[n] = 1;
+    if (held.meta || held.printscreen || (held.control && held.shift)) hide();
+    else count();
+  });
+  var up = safe(function (e) {
+    var n = name(e);
+    silent = 0;
+    delete held[n];
+    flags(e);
+    // With Command down, the keyup of another key may never come.
+    if (n === 'meta') held = {};
+    if (n === 'printscreen') { hide(); wipe(); }
+    else count();
+  });
+  // A pointer that says no such key is down frees a key whose keyup was lost.
+  var move = safe(function (e) {
+    if (!on || !Object.keys(held).length) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    held = {};
+    count();
+  });
+
+  function wipe() {
+    try {
+      var p = navigator.clipboard.writeText('');
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+
+  // Blur and focus of any window here. The page is asked a turn later:
+  // when the focus only went into a frame of the page, nobody has left,
+  // and the keys that are down still speak to us.
+  function look() {
+    if (away()) {
+      held = {};
+      if (leave()) { hide(); return; }
+    }
+    count();
+  }
+  var turn = safe(function () { setTimeout(safe(look), 0); });
+
+  // The same function is never added twice to one window or one frame,
+  // so this may run on them again and again.
+  function wire(w) {
+    var d = w.document;
+    w.addEventListener('keydown', down, true);
+    w.addEventListener('keyup', up, true);
+    w.addEventListener('pointermove', move, true);
+    w.addEventListener('pointerdown', move, true);
+    w.addEventListener('blur', turn);
+    w.addEventListener('focus', turn);
+    if (seen) seen.observe(d, { childList: true, subtree: true });
+    find(d);
+  }
+  function find(node) {
+    if (node.tagName === 'IFRAME') hook(node);
+    else if (node.getElementsByTagName) [].forEach.call(node.getElementsByTagName('iframe'), hook);
+  }
+  // A frame has a new document at each load. Another site's frame throws.
+  function hook(f) {
+    try {
+      f.addEventListener('load', loaded);
+      if (f.contentDocument) wire(f.contentWindow);
+    } catch (e) {}
+  }
+  function loaded(e) { hook(e.currentTarget); }
+
+  try {
+    if (!window.KXGUARD) window.KXGUARD = { leave: true };
+    // A page saved while blank opens with the class: take it off.
+    put();
+    if (window.MutationObserver) {
+      seen = new MutationObserver(safe(function (list) {
+        list.forEach(function (m) {
+          if (m.type === 'attributes') put();
+          else [].forEach.call(m.addedNodes, find);
+        });
+      }));
+      // The page may write its own classes on html: ours stays right.
+      seen.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    }
+    document.addEventListener('visibilitychange', safe(look));
+    wire(window);
+  } catch (e) {}
+})();
+</script>
+<!-- RT 2026-12-30 -->
 </head>
 <body>
 <div class="book" id="app"><div class="msg"><p>Binubuksan ang passbook…</p></div></div>
 <div class="sheet" id="sheet" hidden><div class="pane" id="pane" role="dialog" aria-modal="true"></div></div>
-<script src="core.js?v=2026-12-12"></script>
+<script src="core.js?v=2026-12-30"></script>
 <script>
 {
 const $ = (s) => document.querySelector(s), E = RT.esc, P$ = RT.peso;
 const app = $("#app"), sheet = $("#sheet"), pane = $("#pane");
 let S = null; // {link,pid,D,P,mem}
-let TAB = "slip"; // TABS: one part shows at a time, right under the menu, so nothing has to be looked for by scrolling
+let TAB = "home"; // the part on the screen
 
 function shell(inner) { app.innerHTML = inner; }
 function fail(title, text) {
-  shell('<div class="cover"><div class="co">RT LENDING CORP.</div><div class="pb">Passbook</div></div>' +
+  shell(hd("RT LENDING CORP.") +
         '<div class="msg"><p><b>' + E(title) + '</b></p><p>' + E(text) + '</p></div>');
 }
 
@@ -214,11 +386,16 @@ const veil = (on) => document.documentElement.classList.toggle("veil", on);
 document.addEventListener("visibilitychange", () => veil(document.hidden));
 addEventListener("pageshow", () => veil(false));
 addEventListener("pointerdown", () => veil(false), true);
-/* TABS: show one part; the menu goes to the top of the screen and the part starts right under it */
-function go(tab) {
+/* one part shows at a time; BACK, or the back key of the phone, returns to the first screen */
+const deep = () => { try { return !!(history.state && history.state.rt); } catch (_) { return false; } };
+const dive = () => { if (!deep()) try { history.pushState({ rt: 1 }, ""); } catch (_) {} };
+addEventListener("popstate", () => { if (!S) return; if (!sheet.hidden) { sheet.hidden = true; if (TAB !== "home") dive(); return; } go("home", 1); });
+function go(tab, back) {
+  if (tab === "home" && !back && deep()) return history.back();
+  if (tab !== "home") dive();
   TAB = tab;
   app.querySelectorAll("[data-tab]").forEach((x) => { x.hidden = x.dataset.tab !== tab; });
-  app.querySelectorAll(".menu button").forEach((b) => { const on = b.dataset.go === tab; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  const bk = $("#bk"); if (bk) bk.hidden = tab === "home";
   const top = document.getElementById("tabtop"); if (top) top.scrollIntoView();
 }
 /* GABAY: one answer open at a time, moved up to just under the menu */
@@ -232,13 +409,14 @@ document.addEventListener("toggle", (e) => {
 function payRef(A) { const s = String(A.period && A.period.start || ""); return "RT" + s.slice(2, 4) + s.slice(5, 7) + s.slice(8, 10) + "-0" + String(A.id || "").slice(-3); }
 /* R10:VIDEO the guide videos sit on the site itself (sample data only) and play in GABAY; each person sees the ones for them */
 const VIDS = [
+  { f: "RT LENDING CORP.mp4", t: "RT LENDING CORP.", who: "*" },
   { f: "RT PASSBOOK DEMO BORROWER.mp4", t: "Paano gamitin ang passbook mo", who: "B" },
   { f: "RT LOAN APPLICATION.mp4", t: "Paano mag-apply ng loan", who: "B" },
   { f: "RT MYSTERY SCRATCH.mp4", t: "Paano gamitin ang Mystery Scratch", who: "S" },
   { f: "RT PASSBOOK DEMO INVESTOR.mp4", t: "Paano gamitin ang passbook mo", who: "I" },
   { f: "RT PASSBOOK DEMO TAGA-WITHDRAW.mp4", t: "Paano gamitin ang passbook mo", who: "W" }
 ];
-const vidsOf = (P) => VIDS.filter((v) => v.who === P.acct.type || (v.who === "S" && P.scratch && P.scratch.id));
+const vidsOf = (P) => VIDS.filter((v) => v.who === "*" || v.who === P.acct.type || (v.who === "S" && P.scratch && P.scratch.id));
 /* R14:OWN the owner's passbook: her income each payday and whose money is where */
 const roleOf = (A) => (A.type === "B" ? A.id + (A.school ? " · " + A.school : "") : A.type === "I" ? "Co-investor" : A.type === "O" ? "Major Owner" : "Taga-withdraw");
 const pct1 = (r) => Math.round((r || 0) * 1000) / 10 + "%";
@@ -316,14 +494,14 @@ function gabay(P) {
     "I-tap ang link na ipinadala sa iyo ng " + coEnd + " Walang account o password na kailangan.",
     "Itago ang mensaheng may link. Iyon din ang bubuksan mo sa susunod.",
     "Para sa iyo lang ang link. Huwag itong ipasa sa iba."]);
-  const btns = ul("Ang mga button sa itaas", [
-    (B ? "May anim na button sa itaas: SLIP NG SWELDO, BALANSE, PIPIRMAHAN, KASAYSAYAN, GABAY at I-SAVE."
-      : I ? "May anim na button sa itaas: SLIP NG PAYOUT, PUHUNAN, PIPIRMAHAN, KASAYSAYAN, GABAY at I-SAVE."
-      : "May limang button sa itaas: SLIP NG BAYAD, PIPIRMAHAN, KASAYSAYAN, GABAY at I-SAVE."),
-    "Pindutin ang isa at lalabas agad ang laman nito sa ilalim ng mga button.",
-    "Nakasunod ang mga button habang nag-i-scroll ka. Hindi mo na kailangang bumalik sa itaas para lumipat."]);
+  const btns = ul("Ang unang screen", [
+    (B ? "May anim na button sa unang screen: SLIP NG SWELDO, BALANSE, PIPIRMAHAN, KASAYSAYAN, GABAY at I-SAVE."
+      : I ? "May anim na button sa unang screen: SLIP NG PAYOUT, PUHUNAN, PIPIRMAHAN, KASAYSAYAN, GABAY at I-SAVE."
+      : "May limang button sa unang screen: SLIP NG BAYAD, PIPIRMAHAN, KASAYSAYAN, GABAY at I-SAVE."),
+    "Pindutin ang isa at lalabas agad ang laman nito.",
+    "Para bumalik sa unang screen, pindutin ang BACK sa itaas."]);
   const sign = ol("Paano pumirma", [
-    "Pindutin ang PIPIRMAHAN sa itaas. May pulang numero ito kapag may papel na naghihintay ng pirma mo.",
+    "Pindutin ang PIPIRMAHAN sa unang screen. May numero ito kapag may papel na naghihintay ng pirma mo.",
     "I-tap ang papel at basahin ito.",
     "Pumirma sa kahon gamit ang daliri. Para ulitin ang pirma, pindutin ang \"Burahin at ulitin\".",
     "I-tick ang \"Nabasa ko at sumasang-ayon ako.\"",
@@ -333,14 +511,14 @@ function gabay(P) {
   const papers = (rows) => dl("Mga papel sa PIPIRMAHAN", [["KASUNDUAN AT PAGKILALA", "Ang kasunduan sa " + coEnd]].concat(rows, [["EXTRA at EXTRA SINGIL", "Lumalabas kapag may extra na ibinigay o siningil."]]));
   const own = !!(S && S.slip && S.slip.length); // the borrower's own slip, as the Excel draws it
   const save = ol("Paano mag-save ng kopya", (own ? ['Para sa slip: sa SLIP NG SWELDO, pindutin ang "I-SAVE ANG SLIP (JPEG)".'] : []).concat([
-    (own ? "Para sa buong passbook: pindutin" : "Pindutin") + ' ang I-SAVE sa itaas, tapos ang "I-SAVE ANG PASSBOOK (JPEG)". May pangalan at petsa ang kopya.',
+    (own ? "Para sa buong passbook: pindutin" : "Pindutin") + ' ang I-SAVE sa unang screen, tapos ang "I-SAVE ANG PASSBOOK (JPEG)". May pangalan at petsa ang kopya.',
     "Para sa isang papel: buksan ito sa PIPIRMAHAN at pindutin ang \"I-save ang kopya (JPEG)\".",
     "Hanapin ang na-save sa Downloads o Gallery ng phone mo.",
     'Kung nasa Messenger ka, hindi ito makakapag-save. Pindutin ang ⋯ sa kanang itaas, piliin ang "Open in external browser" o "Open in Chrome", at doon mag-save.']));
   const ask = ul("May tanong ka", [
     "Kung tungkol sa isang papel ang tanong, buksan ito sa PIPIRMAHAN at pindutin ang \"May tanong o tutol\".",
     "Para sa ibang tanong, i-message ang " + coEnd]);
-  const payday = (rows) => ol("Tuwing sweldo", ["Hintayin ang mensahe ng " + co + " na updated na ang passbook.", "Buksan ang link mo. " + slip + " agad ang lalabas."].concat(rows, ["Hindi na ipapadala ang slip. Dito na ito makikita."]));
+  const payday = (rows) => ol("Tuwing sweldo", ["Hintayin ang mensahe ng " + co + " na updated na ang passbook.", "Buksan ang link mo. Nasa unang screen ang buod, at nasa " + slip + " ang buong slip."].concat(rows, ["Hindi na ipapadala ang slip. Dito na ito makikita."]));
   if (B) return open + btns +
     payday([own ? 'Kapag "STATEMENT OF ACCOUNT" ang pamagat ng slip, wala pang pumapasok na sweldo o bayad ngayong period. Buksan ulit mamaya.'
       : "Kung \"Hindi pa ang sweldo\" ang nakasulat, hindi pa ito na-update. Buksan ulit mamaya.", "Ang slip ng mga naunang sweldo ay nasa PIPIRMAHAN."]) +
@@ -514,11 +692,13 @@ async function boot() {
   if (!box) return fail("Hindi makita ang passbook.", "Maaaring luma na ang link. Humingi ng bagong link sa RT LENDING CORP.");
   let P;
   try { P = await RT.open(await RT.aesKey(link), box); } catch (_) { return fail("Hindi mabuksan ang passbook.", "Humingi ng bagong link sa RT LENDING CORP."); }
+  if (!(await RT.sealOk(D, P.pub))) return fail("Binago ang file ng passbook.", "Hindi ito binasa. Sabihin ito sa RT LENDING CORP.");
   if (P.co && P.co.qk && D.qr) { // QR: only a borrower's passbook holds the key to the pay QR and to the pictures of the slip
     try { const as = await RT.open(await RT.aesKey("qr|" + P.co.qk), D.qr); if (as.png) P.co.qr = as.png; P.imgs = as.imgs || {}; } catch (_) {}
   }
   S = { link, pid, D, P, mem: RT.get("rt:" + pid, { sig: {}, ask: {}, queue: [], scr: {} }) };
   try { S.slip = await slipMake(P); } catch (_) { S.slip = null; }
+  try { S.phone = S.slip && S.slip.length ? await slipRead(P) : null; } catch (_) { S.phone = null; }
   S.mem.scr = S.mem.scr || {};
   render();
   wm();
@@ -549,7 +729,7 @@ function stLine(st) {
 }
 
 function rows(list) {
-  return '<div class="rows">' + list.filter(Boolean).map((r) => '<div class="r' + (r[2] === 2 ? " less" : r[2] ? " tot" : "") + '"><span>' + E(r[0]) + '</span><span class="n">' + E(r[1]) + "</span></div>").join("") + "</div>";
+  return '<div class="rows">' + list.filter(Boolean).map((r) => '<div class="r' + (r[2] === 2 ? " less" : r[2] === 3 ? " late" : r[2] ? " tot" : "") + '"><span>' + E(r[0]) + '</span><span class="n">' + E(r[1]) + "</span></div>").join("") + "</div>";
 }
 
 function bars(data, a, b) {
@@ -558,7 +738,69 @@ function bars(data, a, b) {
     '<div class="bar"><span>' + E(d.label) + '</span><div class="trk">' +
     (a ? '<div class="b1" style="width:' + Math.max(2, (d.a || 0) / max * 100) + '%" title="' + E(a + " " + P$(d.a)) + '"></div>' : "") +
     '<div class="b2" style="width:' + Math.max(2, (d.b || 0) / max * 100) + '%" title="' + E(b + " " + P$(d.b)) + '"></div></div></div>').join("") +
-    '</div><div class="legend">' + (a ? '<span><i style="background:#F6EFDF;border:1.5px solid #B8873F"></i>' + E(a) + "</span>" : "") + '<span><i style="background:#0B2550"></i>' + E(b) + "</span></div>";
+    '</div><div class="legend">' + (a ? '<span><i style="border:1.5px solid #B8873F"></i>' + E(a) + "</span>" : "") + '<span><i style="background:#0B2550"></i>' + E(b) + "</span></div>";
+}
+
+/* the first screen: what the person came for, one main key when something waits, then a row for each part */
+function hd(name, bits) { return '<header class="hd"><img src="icon.png" alt="RT LENDING CORP."><div>' + (name ? "<b>" + E(name) + "</b>" : "") + (bits || []).filter(Boolean).map((b) => "<span>" + E(b) + "</span>").join(" ") + "</div></header>"; }
+const lastOf = (s) => { const [y, m, d] = String(s).split("-").map(Number); return s.slice(0, 8) + (d < 16 ? "15" : String(new Date(Date.UTC(y, m, 0)).getUTCDate())); };
+function nextPay(p) { // the salary comes on the 15th and on the last day of the month
+  const today = RT.ymd(Date.now()), end = p && p.start ? lastOf(p.start) : "", got = p && (p.salary > 0.004 || p.coll > 0.004), after = got && end ? plusDays(end, 1) : end;
+  return lastOf(after > today ? after : today);
+}
+function lateOf(P) { // unpaid dues of an earlier period, or a shortfall past its days
+  const A = P.acct, p = A.period || {}; if (A.type !== "B" || !(A.unpaid > 0.004 || p.kulang > 0.004)) return false;
+  return (A.unpaid > 0.004 && p.arr > 0.004) || (p.kulang > 0.004 && (p.salary > 0.004 || p.coll > 0.004) && !!p.start && RT.ymd(Date.now()) > plusDays(lastOf(p.start), P.co.grace || 0));
+}
+function firstHtml(P, todo, payBtn) {
+  const A = P.acct, f = (l, v) => '<div class="bigl">' + E(l) + '</div><div class="big">' + P$(v) + "</div>", late = lateOf(P);
+  let h = "";
+  if (A.type === "B") {
+    const p = A.period, un = Math.max(A.unpaid || 0, p.kulang > 0.004 && (p.salary > 0.004 || p.coll > 0.004) ? p.kulang : 0);
+    h = f("Nakaltas · " + p.label, p.coll) + (A.total > 0.004 && p.statusText ? '<div class="bigl">' + E(p.statusText) + "</div>" : "") + f("Kabuuang utang", A.total) +
+      rows([un > 0.004 ? [A.unpaid > 0.004 ? "Dues na hindi pa nakakaltas" : "Kulang pa", P$(un), late ? 3 : 0] : null, A.total > 0.004 ? ["Susunod na sweldo", RT.dLabel(nextPay(p))] : null]);
+  } else if (A.type === "I") { const k = A.perPay; h = f("Iaabot sa iyo · " + P.period, k.cash) + '<div class="bigl">' + (k.short <= 0.004 && k.given > 0 ? "Naibigay na" : "Hindi pa naibibigay") + "</div>"; }
+  else if (A.type === "O") { const o = P.own || {}; h = f("Kita mo ngayong sweldo · " + (o.cur ? o.cur.label : P.period), o.cur ? o.cur.net : 0) + f("Pondo · Sa iyo", (o.funds || {}).mine || 0); }
+  else h = f("Kabuuan para sa iyo · " + A.month.label, A.month.net);
+  const key = todo.length ? '<button class="alert" data-go="sign"><span>May ' + todo.length + " pipirmahan</span>›</button>" : late && payBtn ? payBtn : "";
+  return '<div class="first">' + h + "</div>" + key;
+}
+/* the slip of the workbook read as words: every line that is drawn in a box, in its order, laid out again for the phone */
+async function slipRead(P) {
+  const out = [];
+  for (const pg of P.slip.pages) {
+    const ops = JSON.parse(await new Response(new Blob([RT.ub64u(pg.z)]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text());
+    const st = [], cells = []; let c = { fill: "", font: "", al: "left", box: null }, rect = null, id = 0;
+    for (const o of ops) {
+      if (o[0] === "save") st.push(Object.assign({}, c)); else if (o[0] === "restore") c = st.pop() || c;
+      else if (o[0] === "=") { if (o[1] === "fillStyle") c.fill = o[2]; else if (o[1] === "font") c.font = o[2]; else if (o[1] === "textAlign") c.al = o[2]; }
+      else if (o[0] === "rect") rect = [o[1], o[2]]; else if (o[0] === "clip") { c.box = rect; id++; }
+      else if (o[0] === "fillText" && c.box && String(o[1]).trim()) {
+        const last = cells[cells.length - 1]; if (last && last.id === id) { last.t += " " + o[1]; continue; }
+        const n = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c.fill), lum = n ? parseInt(n[1], 16) + parseInt(n[2], 16) + parseInt(n[3], 16) : 0;
+        cells.push({ id, t: String(o[1]).trim(), x: o[2], y: Math.round(c.box[1]), al: c.al, bold: /bold/.test(c.font), px: parseFloat((/([\d.]+)px/.exec(c.font) || [])[1]) || 12, head: lum > 690 });
+      }
+    }
+    const by = {}; cells.forEach((k) => { (by[k.y] = by[k.y] || []).push(k); });
+    const lines = Object.keys(by).map(Number).sort((a, b) => a - b).map((y) => by[y].sort((a, b) => a.x - b.x));
+    if (lines.filter((l) => l.length > 1).length < 4) return null; // not a slip of rows: the picture is shown instead
+    out.push(lines);
+  }
+  return out;
+}
+function slipPhone(lines, i, A) {
+  const up = (s) => String(s).replace(/\s+/g, " ").trim().toUpperCase(), me = up(A.name), big = Math.max(...lines.flat().map((k) => k.px)); let h = "", tb = "", open = false;
+  const shut = () => { if (tb) { h += "<table>" + tb + "</table>"; tb = ""; } };
+  lines.forEach((l) => {
+    if (l.some((k) => up(k.t) === me) && l.length < 3) return; // the name stands at the top of the page already
+    if (l[0].head && !l.slice(1).some((k) => /₱|\d\.\d\d/.test(k.t))) { shut(); open = true; h += "<h3>" + E(l[0].t) + "</h3>"; if (l.length > 1) tb = "<tr><th></th>" + l.slice(1).map((k) => "<th>" + E(k.t) + "</th>").join("") + "</tr>"; return; }
+    if (l.length > 2) { tb += "<tr>" + l.map((k) => "<td>" + E(k.t) + "</td>").join("") + "</tr>"; return; }
+    shut();
+    if (l.length === 2) h += '<div class="l' + (open && l[0].bold ? " t" : "") + '"><span>' + E(l[0].t) + "</span><b>" + E(l[1].t) + "</b></div>";
+    else h += l[0].px === big ? '<p class="pt">' + E(l[0].t) + "</p>" : '<p class="' + (l[0].al === "center" ? "pc" : "") + '">' + E(l[0].t) + "</p>";
+  });
+  shut();
+  return '<div class="ps" data-zoom="' + i + '">' + h + "</div>";
 }
 
 function render() {
@@ -567,44 +809,40 @@ function render() {
   const me = P.viewer.name;
   const todo = sts.filter((x) => x.st.code === "PENDING" && RT.need(x.it).includes(me) && !(x.it.sigs && x.it.sigs[me]));
   const payBtn = P.co.qr ? '<button class="btn pri" data-pay="1">MAGBAYAD GAMIT ANG QR</button>' : "";
-  let h = '<div class="cover"><div class="co">' + E(P.co.name) + '</div><div class="tag">' + E(P.co.tagline) + "</div>" +
-    '<div class="pb">Passbook</div><div class="who">' + E(A.name) + "</div>" +
-    '<div class="sub">' + E(roleOf(A)) +
-    (me !== A.name ? " · binubuksan ni " + E(me) : "") + "</div>" +
-    '<div class="asof">Hanggang ' + E(RT.dLabel(P.asof)) + "</div>" +
-    (A.status && A.status !== "ACTIVE" ? '<div class="asof" style="margin-left:8px">' + E(A.status) + "</div>" : "") + "</div>";
-  if (todo.length) h += '<div class="band" style="padding-bottom:0"><button class="alert" data-go="sign"><span>May ' + todo.length + " pipirmahan</span>›</button></div>";
-  const xs = scr();
-  if (xs) h += '<div class="band" style="padding-bottom:0"><button class="xsb' + (xs.locked ? " done" : "") + '" data-xs="1"><span class="xsi">' + (xs.locked ? "🏆" : "🎁") + '</span><span class="xst"><b>Mystery Scratch &amp; Win!</b><small>MYSTERY CARD #' + E(xs.c.no) + " · " +
-    (xs.locked ? (RT.prizeWin(xs.c.amt) ? "Premyo mo: " + RT.prizeText(xs.c.amt) : "Salamat sa pagsali!") : "Kaskasin mo na!") + "</small></span>›</button></div>";
+  let h = hd(A.name, [A.type === "B" ? A.id : roleOf(A), "Hanggang " + RT.dLabel(P.asof), A.status && A.status !== "ACTIVE" ? A.status : "", me !== A.name ? "binubuksan ni " + me : ""]);
+  const xs = scr(), late = lateOf(P) ? 3 : 0;
 
   const menu = A.type === "B" ? [["slip", "SLIP NG SWELDO"], ["balanse", "BALANSE"], ["sign", "PIPIRMAHAN"], ["hist", "KASAYSAYAN"], ["gabay", "GABAY"], ["save", "I-SAVE"]]
     : A.type === "O" ? [["kita", "KITA KO"], ["pondo", "PONDO"], ["gabay", "GABAY"], ["save", "I-SAVE"]]
     : A.type === "I" ? [["slip", "SLIP NG PAYOUT"], ["puhunan", "PUHUNAN"], ["sign", "PIPIRMAHAN"], ["hist", "KASAYSAYAN"], ["gabay", "GABAY"], ["save", "I-SAVE"]]
     : [["slip", "SLIP NG BAYAD"], ["sign", "PIPIRMAHAN"], ["hist", "KASAYSAYAN"], ["gabay", "GABAY"], ["save", "I-SAVE"]];
-  if (!menu.some((m) => m[0] === TAB)) TAB = menu[0][0];
-  h += '<div id="tabtop"></div><nav class="menu" id="menu">' + menu.map((m) => '<button data-go="' + m[0] + '"' + (m[0] === TAB ? ' class="on" aria-current="page"' : "") + ">" + m[1] +
-    (m[0] === "sign" && todo.length ? '<span class="n">' + todo.length + "</span>" : "") + "</button>").join("") + '</nav><div class="tabs">';
+  if (!menu.some((m) => m[0] === TAB)) TAB = "home";
   const tab = (t) => ' data-tab="' + t + '"' + (t === TAB ? "" : " hidden");
+  h += '<div id="tabtop"></div><div class="bk" id="bk"' + (TAB === "home" ? " hidden" : "") + '><button data-go="home">BACK</button></div><div class="tabs"><section class="band" id="home" data-nosave="1"' + tab("home") + ">" + firstHtml(P, todo, payBtn) +
+    '<nav class="menu" id="menu" style="margin-top:22px">' + (xs ? '<button data-xs="1"><span>Mystery Scratch &amp; Win!<small>MYSTERY CARD #' + E(xs.c.no) + " · " +
+      E(xs.locked ? (RT.prizeWin(xs.c.amt) ? "Premyo mo: " + RT.prizeText(xs.c.amt) : "Salamat sa pagsali!") : "Kaskasin mo na!") + "</small></span></button>" : "") +
+    menu.map((m) => '<button data-go="' + m[0] + '"><span>' + m[1] + "</span>" + (m[0] === "sign" && todo.length ? '<span class="n">' + todo.length + "</span>" : "") + "</button>").join("") + "</nav></section>";
 
   if (A.type === "B") {
     const p = A.period;
     const own = S.slip && S.slip.length; // SLIP: the borrower's own slip, as the Excel draws it; the rows stay underneath for the saved copy of the passbook
-    h += '<section class="band" id="slip"' + tab("slip") + '><h2>Slip ng sweldo · ' + E(p.label) + "</h2>" +
-      (own ? S.slip.map((g, i) => '<img class="keep slipimg" data-zoom="' + i + '" src="' + g.url + '" width="' + g.w + '" height="' + g.h + '" alt="Slip ng sweldo">').join("") +
-        '<div class="note" style="margin:0 0 6px">Pindutin ang slip para palakihin.</div><button class="btn pri" id="slipsave">I-SAVE ANG SLIP (JPEG)</button><div class="note" id="slipsay"></div>' + payBtn : "") +
-      '<div class="card"' + (own ? " hidden" : "") + ">" +
+    const grace = P.co.grace > 0 ? '<div class="card grace" style="margin-top:22px"><div class="bigl">Palugit</div><div style="font-weight:700;font-size:19px;line-height:1.3">' + E(graceDays(P)) + " pagkatapos pumasok ang sweldo</div>" +
+      '<div class="note">Para bayaran ang kulang. Lampas doon, may surcharge.</div></div>' : "";
+    if (own) h += '<section class="band" data-nosave="1"' + tab("slip") + '><h2>Slip ng sweldo · ' + E(p.label) + "</h2>" +
+      S.slip.map((g, i) => S.phone && S.phone[i] ? slipPhone(S.phone[i], i, A) : '<img class="keep slipimg" data-zoom="' + i + '" src="' + g.url + '" width="' + g.w + '" height="' + g.h + '" alt="Slip ng sweldo">').join("") +
+      '<div class="note">Pindutin ang slip para palakihin.</div><button class="btn pri" id="slipsave">I-SAVE ANG SLIP (JPEG)</button><div class="note" id="slipsay"></div>' + payBtn + grace + "</section>"; // the section under it is kept for the saved copy of the passbook
+    h += '<section class="band' + (own ? " sv" : "") + '" id="slip"' + tab("slip") + '><h2>Slip ng sweldo · ' + E(p.label) + "</h2>" +
+      '<div class="card">' +
       '<div class="bigl">Ipinadala sa iyo</div><div class="big">' + P$(p.sent) + "</div>" +
       '<div style="margin-top:8px"><span class="chip ' + (p.status === "BAYAD NA" || p.status === "PAID" ? "ok" : p.kulang > 0.004 ? "bad" : "wait") + '">' + E(p.statusText) + "</span></div>" +
       rows([["Sweldo na pumasok", p.salary > 0 ? P$(p.salary) : "wala pa"], ["Dues (" + A.ratePct + " ng utang)", P$(p.due)], p.bint ? ["Bonus interest", P$(p.bint)] : null,
-            p.arr ? ["ARREARS, surcharge at extra singil", P$(p.arr)] : null, p.less > 0.004 ? ["December LESS", "− " + P$(p.less), 2] : null, ["Dapat ikaltas", P$(p.tdue), 1], ["Nakaltas", P$(p.coll)], p.kulang > 0.004 ? ["Kulang pa", P$(p.kulang)] : null]) +
+            p.arr ? ["ARREARS, surcharge at extra singil", P$(p.arr)] : null, p.less > 0.004 ? ["December LESS", "− " + P$(p.less), 2] : null, ["Dapat ikaltas", P$(p.tdue), 1], ["Nakaltas", P$(p.coll)], p.kulang > 0.004 ? ["Kulang pa", P$(p.kulang), late] : null]) +
       (p.kulang > 0.004 && (p.salary > 0.004 || p.coll > 0.004) && P.co.pay ? '<div class="payx">' + (P.co.grace > 0 ? "Bayaran ang Kulang pa sa loob ng " + graceDays(P) + " pagkatapos pumasok ang sweldo mo para walang surcharge." : "Bayaran ang Kulang pa bago matapos ang payroll period para walang surcharge.") + '<br>Pambayad: ' + E(P.co.pay) + "<br>Isulat sa notes: " + E(payRef(A)) + payBtn + "</div>" : "") +
-      "</div>" + (P.co.grace > 0 ? '<div class="card grace" style="margin-top:10px"><div class="bigl">Palugit</div><div style="font-weight:800;font-size:20px;line-height:1.3;color:var(--navy);margin-top:2px">' + E(graceDays(P)) + " pagkatapos pumasok ang sweldo</div>" +
-        '<div class="note">Para bayaran ang kulang. Lampas doon, may surcharge.</div></div>' : "") + "</section>";
+      "</div>" + grace + "</section>";
     h += '<section class="band" id="balanse"' + tab("balanse") + '><h2>Balanse</h2><div class="card">' +
       rows([["Regular na utang", P$(A.principal)], ["Kaltas kada sweldo", P$(A.duePerPay)],
             ...A.bonuses.map((b) => [b.type + " · bayad ang dues hanggang " + RT.dLabel(b.paidThru), P$(b.left)]),
-            A.unpaid > 0.004 ? ["Dues na hindi pa nakakaltas (kasama ang surcharge kung mayroon)", P$(A.unpaid)] : null, ["Kabuuang utang", P$(A.total), 1]]) + payBtn + "</div></section>";
+            A.unpaid > 0.004 ? ["Dues na hindi pa nakakaltas (kasama ang surcharge kung mayroon)", P$(A.unpaid), late] : null, ["Kabuuang utang", P$(A.total), 1]]) + payBtn + "</div></section>";
     if (A.graph.length) h += '<section class="band" style="padding-top:0"' + tab("balanse") + '><h2>Huling ' + A.graph.length + " sweldo</h2><div class=\"card\">" + bars(A.graph.map((g) => ({ label: g.label, a: g.dapat, b: g.nakaltas })), "Dapat ikaltas", "Nakaltas") + "</div></section>";
   } else if (A.type === "O") {
     h += ownHtml(P, tab);
@@ -643,12 +881,11 @@ function render() {
   h += '<section class="band gabay" id="gabay" data-nosave="1"' + tab("gabay") + '><h2>Gabay</h2>' + vidsHtml(P) + gabay(P) + "</section>";
   h += '<section class="band" id="save" data-nosave="1"' + tab("save") + '><h2>I-save</h2><div class="card"><p style="margin:0">Mase-save sa phone mo ang larawan ng passbook. Kasama ang ' +
     (A.type === "O" ? "kita at pondo" : (A.type === "B" ? "slip, balanse, " : A.type === "I" ? "slip, puhunan, " : "slip, ") + "pipirmahan at kasaysayan") + '. May pangalan at petsa ang kopya.</p><button class="btn pri" id="savepb">I-SAVE ANG PASSBOOK (JPEG)</button><div class="note" id="savesay"></div></div></section>';
-  h += '<div class="foot">' + (A.type === "B" && P.co.pay ? "Pambayad: " + E(P.co.pay) + "<br>" : "") +
+  h += '<div class="foot">' + (A.type === "B" && A.school ? E(A.school) + "<br>" : "") + (P.co.tagline ? E(P.co.tagline) + "<br>" : "") + (A.type === "B" && P.co.pay ? "Pambayad: " + E(P.co.pay) + "<br>" : "") +
     "Para sa iyo lang ang passbook na ito. Huwag ibahagi ang link.<br>Na-update: " + E(RT.stamp(P.updated)) + "<br>Prepared by: " + E(P.co.name) + "</div></div>";
   shell(h);
   const sb = $("#savepb"); if (sb) sb.onclick = savePassbook;
   const ss = $("#slipsave"); if (ss) ss.onclick = saveSlip;
-  const mn = $("#menu"); if (mn) app.style.setProperty("--mh", mn.offsetHeight + "px");
 }
 
 /* ---------- Mystery Scratch & Win (R5) ---------- */
@@ -831,13 +1068,13 @@ const AQ = "rt:apply:queue";
 async function applyPage() {
   let D = {};
   try { const r = await fetch("data.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) D = await r.json(); } catch (_) {}
+  if (D.seal && !(await RT.sealOk(D, D.seal.pub))) return fail("Binago ang file ng passbook.", "Hindi ito binasa. Sabihin ito sa RT LENDING CORP.");
   const cfg = D.apply || {}, co = cfg.co || "RT LENDING CORP.", rate = +cfg.rate || 0.025, form = D.form && D.form.sign;
   document.title = "Loan Application · " + co;
   const F = (id, label, type, hint, ex) => '<label for="' + id + '">' + label + (hint ? " <small>" + hint + "</small>" : "") + "</label>" +
     (type === "area" ? '<textarea id="' + id + '"' + (ex || "") + "></textarea>" : '<input type="' + (type || "text") + '" id="' + id + '"' + (ex || "") + ">");
-  shell('<div class="cover"><div class="co">' + E(co) + '</div><div class="tag">' + E(cfg.tagline || "") + '</div><div class="pb">Loan Application</div>' +
-    '<div class="sub">Punan ang form, pumirma sa dulo, at i-tap ang IPADALA ANG APPLICATION.</div></div>' +
-    '<section class="band ap"><div class="card">' +
+  shell(hd(co, [cfg.tagline || ""]) +
+    '<section class="band ap"><div class="pb">Loan Application</div><div class="sub">Punan ang form, pumirma sa dulo, at i-tap ang IPADALA ANG APPLICATION.</div><div class="card">' +
     '<label for="a_uri">Anong loan?</label><select id="a_uri"><option value="">Pumili</option><option>Bagong loan</option><option>Dagdag sa loan</option><option>Bonus advance (MYB, YEB at iba pa)</option></select>' +
     "<h3>Ikaw</h3>" + F("a_sur", "Apelyido", "text", "", ' autocomplete="family-name"') + F("a_first", "Pangalan", "text", "", ' autocomplete="given-name"') +
     F("a_mid", "Gitnang pangalan", "text", "kung mayroon", ' autocomplete="additional-name"') +
@@ -896,8 +1133,8 @@ async function applyFlush(form) {
 }
 function applyDone(co, name, d) {
   const sent = !RT.get(AQ, []).some((x) => x.d.id === d.id), a = d.a;
-  shell('<div class="cover"><div class="co">' + E(co) + '</div><div class="pb">Loan Application</div><div class="who">' + E(name) + "</div></div>" +
-    '<section class="band"><div class="card"><p><span class="chip ' + (sent ? "ok" : "wait") + '">' + (sent ? "Natanggap na" : "Ipapadala kapag may internet na") + "</span></p>" +
+  shell(hd(name) +
+    '<section class="band"><div class="pb">Loan Application</div><div class="card"><p><span class="chip ' + (sent ? "ok" : "wait") + '">' + (sent ? "Natanggap na" : "Ipapadala kapag may internet na") + "</span></p>" +
     "<p>" + (sent ? "Salamat! Natanggap ng " + E(co) + " ang application mo. Imemensahe ka namin." : "Naka-save sa phone na ito. Buksan ulit ang link na ito kapag may internet na, at kusa itong maipapadala.") + "</p>" +
     rows([["Loan", a.uri], ["Halaga", P$(a.amt)], ["Petsa", RT.stamp(d.at)]]) +
     '<button class="btn sec" id="a_copy">I-SAVE ANG KOPYA (JPEG)</button><p class="note" id="say"></p></div></section>');
