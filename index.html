@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wGPZyYLKbL7QRxuHey7JJ1SGwKFcvXqRU2LC6GGEoCQ=' 'sha256-NOM9ony3BVhb7t1U/QEaRdf9MLRueRLf8md2VzvkFBg=' 'sha256-vjaqodKSNxvXkdL5zT6R24uSwutdlCSQNU1SHWVn04Y='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://docs.google.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wGPZyYLKbL7QRxuHey7JJ1SGwKFcvXqRU2LC6GGEoCQ=' 'sha256-NOM9ony3BVhb7t1U/QEaRdf9MLRueRLf8md2VzvkFBg=' 'sha256-HoUI4qi7DpYEQPnCaLkURALxi/R3FjOXhMPLK8bii2s='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://docs.google.com; base-uri 'none'; form-action 'none'">
 <script>
 /* PHONE SIZE: on a phone set to Chrome's "Desktop site", the page is laid out 980 px wide and shrunk to fit, so everything looks tiny.
    On a touch screen, when the page is laid out wider than the screen itself, zoom it back to the screen's own width (normal phones: no change). */
@@ -376,13 +376,14 @@ function fail(title, text) {
 
 
 /* PROTECT: watermark with the viewer's name and today's date; blur when the page is left; no copy, menu or print */
-function wm() {
+function wm() { // the name on one line and the day under it, whole on every screen: a whole number of tiles in the width and in the height, the letters as large as fit
   if (!S || !S.P) return;
-  const t = ("PARA KAY " + S.P.viewer.name + " · " + new Date().toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })).toUpperCase();
-  const tw = Math.max(360, Math.round(t.length * 9.6) + 70), th = Math.round(tw * 0.5);
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + tw + '" height="' + th + '"><text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" transform="rotate(-24 ' + tw / 2 + " " + th / 2 + ')" font-family="Arial" font-size="15" font-weight="700" fill="rgba(11,37,80,0.10)">' + E(t) + "</text></svg>";
-  let w = document.getElementById("wm");
-  if (!w) { w = document.createElement("div"); w.id = "wm"; document.body.appendChild(w); }
+  let w = document.getElementById("wm"); if (!w) { w = document.createElement("div"); w.id = "wm"; document.body.appendChild(w); addEventListener("resize", wm); }
+  const W = w.clientWidth || innerWidth, H = w.clientHeight || innerHeight, tw = W / Math.max(1, Math.round(W / 400)), a = 24 * Math.PI / 180, c = document.createElement("canvas").getContext("2d");
+  const L = ["PARA KAY " + S.P.viewer.name, new Date().toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })].map((x) => x.toUpperCase());
+  c.font = "700 15px Arial, sans-serif"; const len = Math.max(...L.map((x) => c.measureText(x).width)), k = Math.min(1, (tw - 28) / (len * Math.cos(a) + 38 * Math.sin(a)));
+  const th = H / Math.max(1, Math.floor(H / Math.max(170, (len * Math.sin(a) + 38 * Math.cos(a)) * k + 60))), y = (d) => th / 2 + d * k;
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + tw + '" height="' + th + '"><g transform="rotate(-24 ' + tw / 2 + " " + th / 2 + ')" text-anchor="middle" font-family="Arial, sans-serif" font-size="' + 15 * k + '" font-weight="700" fill="rgba(11,37,80,0.10)"><text x="50%" y="' + y(-4) + '">' + E(L[0]) + '</text><text x="50%" y="' + y(15) + '">' + E(L[1]) + "</text></g></svg>";
   w.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
 }
 ["contextmenu", "copy", "cut", "dragstart"].forEach((ev) => document.addEventListener(ev, (e) => { const t = e.target || {}; if (!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "") && !(t.classList && t.classList.contains("keep"))) e.preventDefault(); }));
@@ -414,13 +415,13 @@ function payRef(A) { const s = String(A.period && A.period.start || ""); return 
 /* R10:VIDEO the guide videos sit on the site itself (sample data only) and play in GABAY; each person sees the ones for them */
 const VIDS = [
   { f: "RT LENDING CORP.mp4", t: "RT LENDING CORP.", who: "*", w: 1 },
-  { f: "RT PASSBOOK DEMO BORROWER.mp4", t: "Paano gamitin ang passbook mo", who: "B" },
-  { f: "RT LOAN APPLICATION.mp4", t: "Paano mag-apply ng loan", who: "B" },
-  { f: "RT MYSTERY SCRATCH.mp4", t: "Paano gamitin ang Mystery Scratch", who: "S" },
-  { f: "RT PASSBOOK DEMO INVESTOR.mp4", t: "Paano gamitin ang passbook mo", who: "I" },
-  { f: "RT PASSBOOK DEMO TAGA-WITHDRAW.mp4", t: "Paano gamitin ang passbook mo", who: "W" }
+  { f: "RT PASSBOOK DEMO BORROWER.mp4", n: "BORROWER", t: "Paano gamitin ang passbook mo", who: "B" },
+  { f: "RT LOAN APPLICATION.mp4", n: "LOAN APPLICATION", t: "Paano mag-apply ng loan", who: "B" },
+  { f: "RT MYSTERY SCRATCH.mp4", n: "MYSTERY SCRATCH", t: "Paano gamitin ang Mystery Scratch", who: "S" },
+  { f: "RT PASSBOOK DEMO INVESTOR.mp4", n: "INVESTOR", t: "Paano gamitin ang passbook mo", who: "I" },
+  { f: "RT PASSBOOK DEMO TAGA-WITHDRAW.mp4", n: "TAGA-WITHDRAW", t: "Paano gamitin ang passbook mo", who: "W" }
 ];
-const vidsOf = (P) => VIDS.filter((v) => v.who === "*" || v.who === P.acct.type || (v.who === "S" && P.scratch && P.scratch.id));
+const vidsOf = (P) => P.acct.type === "O" ? VIDS.map((v) => ({ ...v, t: v.n || v.t })) : VIDS.filter((v) => v.who === "*" || v.who === P.acct.type || (v.who === "S" && P.scratch && P.scratch.id));
 /* R14:OWN the owner's passbook: her income each payday and whose money is where */
 const roleOf = (A) => (A.type === "B" ? A.id + (A.school ? " · " + A.school : "") : A.type === "I" ? "Co-investor" : A.type === "O" ? "Major Owner" : "Taga-withdraw");
 const pct1 = (r) => Math.round((r || 0) * 1000) / 10 + "%";
