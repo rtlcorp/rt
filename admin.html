@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wGPZyYLKbL7QRxuHey7JJ1SGwKFcvXqRU2LC6GGEoCQ=' 'sha256-NOM9ony3BVhb7t1U/QEaRdf9MLRueRLf8md2VzvkFBg=' 'sha256-DU+PL0U7uQy2Xs6vgSIUTaWGw8lbgdgtO43ciq2QHoQ='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' data: https://api.github.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wGPZyYLKbL7QRxuHey7JJ1SGwKFcvXqRU2LC6GGEoCQ=' 'sha256-NOM9ony3BVhb7t1U/QEaRdf9MLRueRLf8md2VzvkFBg=' 'sha256-jguad56aXfnky7pRrWLaEvZ5mSWnPsyQyo9Fpne8gbU='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' data: https://api.github.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <script>
 /* PHONE SIZE: on a phone set to Chrome's "Desktop site", the page is laid out 980 px wide and shrunk to fit, so everything looks tiny.
    On a touch screen, when the page is laid out wider than the screen itself, zoom it back to the screen's own width (normal phones: no change). */
@@ -118,7 +118,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .xso,.ov{position:fixed;inset:0;background:rgba(11,37,80,.75);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow-y:auto;z-index:50}
 .xsp{background:#fff;padding:20px;width:100%;max-width:360px;border-top:4px solid var(--gold)}
 .ovp{background:#fff;width:100%;max-width:680px;border-top:4px solid var(--gold);padding:8px 18px 20px}
-.ovp .top{display:flex;justify-content:space-between;align-items:center;gap:10px}.ovp video{display:block;width:100%;max-height:72vh;background:#000;margin-top:10px}
+.ovp .top{display:flex;justify-content:space-between;align-items:center;gap:10px}.ovp video{display:block;width:min(100%,calc((100vh - 250px)*.75));width:min(100%,calc((100dvh - 250px)*.75));aspect-ratio:.75;margin:10px auto 0;background:#fff}
+.vcap{margin:10px 0 0;min-height:69px;font-size:17px;line-height:23px;text-align:center}
+.vck{display:flex;align-items:center;gap:8px;margin:10px 0 0}
+.vck b{margin-right:auto;font-size:16px}
+.vck button{min-height:48px;min-width:56px;padding:6px 10px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:700 16px/1.2 Arial,Helvetica,sans-serif;border-radius:0;cursor:pointer}
+.vck button[aria-pressed=true]{background:var(--ink);color:#fff}
+
 .qrp{display:flex;align-items:center;gap:12px}
 .qrp img{flex:none;width:84px;height:84px;padding:4px;border:1px solid var(--rule);image-rendering:pixelated}
 input[type=file]{display:block;width:100%;margin:12px 0 0;font:16px Arial,sans-serif;color:var(--soft)}
@@ -1122,7 +1128,21 @@ function overlay(title, html) {
   document.querySelectorAll(".ov").forEach((x) => x.remove()); const o = document.createElement("div"); o.className = "ov";
   o.innerHTML = '<div class="ovp" role="dialog" aria-modal="true"><div class="top"><b>' + E(title) + '</b><button type="button" class="btn lite" data-ovx="1">ISARA</button></div>' + html + "</div>"; document.body.appendChild(o); return o;
 }
-function filmPlay(n) { const v = overlay(n, '<video controls playsinline src="' + E(filmSrc(n)) + '"></video>').querySelector("video"), p = v.play(); if (p && p.catch) p.catch(() => {}); }
+/* CAPTION: the words of a film in English or in Filipino, under the picture; Off until chosen; the choice is kept on this phone */
+const CAPS = /*CAPS*/{}/*END*/;
+const capKeys = (n) => CAPS[n] ? '<p class="vcap" hidden></p><div class="vck" role="group" aria-label="Caption"><b>Caption</b>' + ["Off", "English", "Filipino"].map((t, i) => '<button type="button" data-cap="' + i + '" aria-pressed="false">' + t + "</button>").join("") + "</div>" : "";
+function capRun(box, el, n) {
+  const c = CAPS[n]; if (!c) return; const p = box.querySelector(".vcap"), K = [...box.querySelectorAll("[data-cap]")]; let on = 0; try { on = +localStorage.getItem("rt|cap") || 0; } catch (_) {}
+  const T = [["English", "en"], ["Filipino", "fil"]].map((x, i) => { const t = el.addTextTrack("captions", x[0], x[1]); c[i].forEach((l) => t.addCue(new VTTCue(l[0], l[1], l[2]))); return t; });
+  const word = () => { const q = on && T[on - 1].activeCues; p.textContent = q && q.length ? q[0].text : ""; };
+  const big = () => document.fullscreenElement === el || el.webkitDisplayingFullscreen; // the whole screen is the film's: there the words stand on it
+  const set = () => { T.forEach((t, i) => { const m = on === i + 1 ? (big() ? "showing" : "hidden") : "disabled"; if (t.mode !== m) t.mode = m; }); K.forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.cap === on))); p.hidden = !on; word(); };
+  const pick = (i) => { on = i; try { localStorage.setItem("rt|cap", i); } catch (_) {} set(); };
+  T.forEach((t) => { t.oncuechange = word; }); K.forEach((b) => { b.onclick = () => pick(+b.dataset.cap); });
+  ["fullscreenchange", "webkitbeginfullscreen", "webkitendfullscreen"].forEach((k) => el.addEventListener(k, set)); set();
+  el.textTracks.addEventListener("change", () => { const i = T.findIndex((t) => t.mode === "showing"); if (i >= 0 && (i + 1 !== on || !big())) pick(i + 1); else if (on && T[on - 1].mode === "disabled") pick(0); }); // the phone's own menu of captions says the same thing
+}
+function filmPlay(n) { const o = overlay(n, '<video controls playsinline src="' + E(filmSrc(n)) + '"></video>' + capKeys(n)), v = o.querySelector("video"); capRun(o, v, n); const p = v.play(); if (p && p.catch) p.catch(() => {}); }
 document.addEventListener("click", (e) => {
   const t = e.target.closest ? e.target.closest("[data-ovx],[data-films],[data-film],[data-pa],[data-pr],[data-st],#lockk") : null; if (!t) return;
   if (t.dataset.ovx) t.closest(".ov").remove();
